@@ -65,7 +65,7 @@
     padding: 16px 18px 40px;
   }
 
-  /* 상단 상태바 (DB 상태 & 유저 정보) */
+  /* 상단 유틸리티 바 */
   .top-utility-bar {
     display: flex;
     align-items: center;
@@ -282,7 +282,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 300px;
+    max-height: 320px;
     overflow-y: auto;
     margin-top: 8px;
   }
@@ -303,7 +303,7 @@
   }
   .result-thumb {
     width: 44px;
-    height: 60px;
+    height: 62px;
     border-radius: 8px;
     object-fit: cover;
     background: var(--bg-soft);
@@ -316,6 +316,7 @@
     overflow: hidden;
   }
   .result-thumb.square { width: 52px; height: 52px; }
+  .result-thumb.wide { width: 76px; height: 48px; }
   .result-info { flex: 1; min-width: 0; }
   .result-title {
     font-size: 0.9rem;
@@ -588,7 +589,7 @@
     border-radius: 999px;
   }
 
-  /* 모달 (로그인/회원가입 & DB 설정) */
+  /* 모달 */
   .modal-backdrop {
     position: fixed;
     inset: 0;
@@ -603,6 +604,8 @@
   .modal-box {
     width: 100%;
     max-width: 400px;
+    max-height: 90vh;
+    overflow-y: auto;
     background: var(--bg-paper);
     border: 1px solid var(--border-hairline);
     border-radius: 24px;
@@ -649,7 +652,7 @@
   <!-- 상단 유틸리티 바 -->
   <div class="top-utility-bar">
     <button type="button" class="db-pill" id="db-status-btn" onclick="openDbModal()">
-      🟡 DB 주소 설정
+      ⚙️ API · DB 설정
     </button>
     <div class="user-pill" id="user-info-bar">
       <span id="current-user-label">로그인이 필요합니다</span>
@@ -667,7 +670,7 @@
   <main id="view-record">
     <div class="card">
       <div class="card-title">1. 오늘 마주한 작품 찾기</div>
-      <div class="card-sub">매체를 고르고 제목이나 아티스트를 검색해 보세요. (API 키 없이 즉시 작동)</div>
+      <div class="card-sub">매체를 고르고 한국어 또는 원제로 검색해 보세요. (TMDB · 카카오 · 유튜브 · 음원 실시간 연동)</div>
 
       <div class="media-grid" id="media-grid">
         <button type="button" class="media-chip active" data-cat="book" onclick="selectCategory('book')">
@@ -694,12 +697,12 @@
       </div>
 
       <div class="search-row">
-        <input type="text" id="search-input" placeholder="예: 채식주의자, 한강, 데미안" onkeydown="if(event.key==='Enter') searchMedia()">
+        <input type="text" id="search-input" placeholder="예: 채식주의자, 한강, 모순" onkeydown="if(event.key==='Enter') searchMedia()">
         <button type="button" class="btn-search" onclick="searchMedia()">검색</button>
       </div>
 
       <div class="api-hint">
-        <span id="api-source-label">연동 DB: Open Library 실시간 + 도서 DB</span>
+        <span id="api-source-label">연동 DB: 카카오 책 검색 API 실시간</span>
         <span class="api-badge" id="search-status">검색어를 입력해 주세요</span>
       </div>
 
@@ -750,7 +753,6 @@
 
   <!-- 탭 2: '나'의 지도 -->
   <main id="view-map" class="hidden">
-    <!-- 초기 사용자용 빈 지도 안내 -->
     <div id="map-empty-state" class="empty-state-box">
       <div class="empty-icon">🧭</div>
       <div class="empty-title">아직 그려진 지도가 없어요</div>
@@ -762,7 +764,6 @@
       <button type="button" class="btn-soft-action" onclick="switchTab('record')">첫 작품 기록하러 가기 ✒️</button>
     </div>
 
-    <!-- 기록이 1개 이상일 때 표시되는 지도 -->
     <div id="map-content-wrap" class="hidden">
       <div class="persona-box">
         <div class="persona-avatar" id="persona-avatar"></div>
@@ -833,7 +834,7 @@
     <div class="modal-title">‘나’를 찾아서 시작하기</div>
     <div class="modal-sub">
       닉네임과 비밀번호를 입력하면 나의 기록과 지도가 안전하게 저장됩니다.<br>
-      (처음이신 분은 입력하신 정보로 바로 가입됩니다)
+      (처음이신 분은 '새 계정 만들기'를 눌러 바로 가입하세요)
     </div>
 
     <div class="review-mode-tabs" style="margin-bottom:14px;">
@@ -856,47 +857,71 @@
   </div>
 </div>
 
-<!-- 새 Firebase DB 주소 설정 모달 -->
+<!-- API 키 및 Firebase DB 설정 모달 -->
 <div class="modal-backdrop hidden" id="db-modal">
   <div class="modal-box">
-    <div class="modal-title">새 Firebase DB 연결</div>
+    <div class="modal-title">외부 API 및 DB 연결 설정</div>
     <div class="modal-sub">
-      다른 유저들과 취향 유사도를 분석하고 기록을 동기화하려면<br>
-      새 Firebase Realtime Database 주소를 입력해 주세요.
+      TMDB·카카오·유튜브 API 키가 기본 적용되어 있습니다.<br>
+      다중 유저 동기화용 Firebase DB 주소를 아래에 연결할 수 있습니다.
     </div>
     <div class="auth-field">
       <label>Firebase Realtime Database URL</label>
       <input type="text" id="firebase-url-input" placeholder="https://your-project-default-rtdb.firebaseio.com/">
     </div>
+    <div class="auth-field">
+      <label>TMDB API Key (영화 · 드라마 · 예능)</label>
+      <input type="text" id="tmdb-key-input">
+    </div>
+    <div class="auth-field">
+      <label>카카오 REST API Key (국내 도서 검색)</label>
+      <input type="text" id="kakao-key-input">
+    </div>
+    <div class="auth-field">
+      <label>YouTube Data API v3 Key (유튜브 검색)</label>
+      <input type="text" id="youtube-key-input">
+    </div>
     <div style="display:flex; gap:8px; margin-top:12px;">
       <button type="button" class="rm-tab" style="flex:1; background:var(--bg-soft);" onclick="closeDbModal()">닫기</button>
-      <button type="button" class="btn-search" style="flex:2; padding:12px;" onclick="saveDbUrl()">연결 및 저장</button>
+      <button type="button" class="btn-search" style="flex:2; padding:12px;" onclick="saveSettings()">저장 및 적용</button>
     </div>
   </div>
 </div>
 
 <script>
 // ==========================================
-// 0. 새 Firebase DB 설정 (여기에 새 DB 주소를 넣으면 기본 고정됩니다)
+// 0. 연동 API 키 & Firebase 설정
 // ==========================================
+const DEFAULT_API_KEYS = {
+  tmdb: "e9aa2147ec878e53c916c716965656bd",
+  kakao: "35eb6247bc76e6ab69ab166c8f66aa9c",
+  youtube: "AIzaSyBBRJlhZ9k5Wk4ZjlczJH6VIE06-aXtBoc"
+};
 const PRESET_FIREBASE_DB_URL = "https://find-me-1fb3e-default-rtdb.firebaseio.com/";
 
-let firebaseDb = null;
-let isDbOnline = false;
-let currentUser = null; // { nickname, passHash, records: [], totals: {} }
-let allUsersMap = {};   // 유사도 비교용 전체 유저 데이터
-let authMode = "login";
+function getApiKeys() {
+  return {
+    tmdb: localStorage.getItem("find_me_tmdb_key") || DEFAULT_API_KEYS.tmdb,
+    kakao: localStorage.getItem("find_me_kakao_key") || DEFAULT_API_KEYS.kakao,
+    youtube: localStorage.getItem("find_me_yt_key") || DEFAULT_API_KEYS.youtube
+  };
+}
 
 function getActiveDbUrl() {
   return localStorage.getItem("find_me_firebase_url") || PRESET_FIREBASE_DB_URL;
 }
+
+let firebaseDb = null;
+let currentUser = null;
+let allUsersMap = {};
+let authMode = "login";
 
 function initFirebase() {
   const url = getActiveDbUrl().trim();
   const btn = document.getElementById("db-status-btn");
   if (!url) {
     btn.className = "db-pill";
-    btn.textContent = "🟡 DB 주소 미설정 (클릭)";
+    btn.textContent = "🟢 API 연결됨 · DB 설정";
     return;
   }
 
@@ -906,12 +931,10 @@ function initFirebase() {
     }
     firebaseDb = firebase.database();
     firebaseDb.ref("find_me_users").on("value", (snap) => {
-      isDbOnline = true;
       btn.className = "db-pill online";
-      btn.textContent = "🟢 실시간 DB 동기화 중";
+      btn.textContent = "🟢 실시간 DB & API 동기화";
       allUsersMap = snap.val() || {};
 
-      // 로그인 상태라면 최신 유저 데이터 동기화
       if (currentUser && allUsersMap[currentUser.nickname]) {
         currentUser.records = allUsersMap[currentUser.nickname].records || [];
         currentUser.totals = allUsersMap[currentUser.nickname].totals || getEmptyTotals();
@@ -920,7 +943,7 @@ function initFirebase() {
     }, (err) => {
       console.warn("Firebase read error:", err);
       btn.className = "db-pill";
-      btn.textContent = "🔴 DB 권한 확인 필요";
+      btn.textContent = "🔴 DB 규칙 확인 필요";
     });
   } catch (e) {
     console.error("Firebase init error:", e);
@@ -930,7 +953,11 @@ function initFirebase() {
 }
 
 function openDbModal() {
+  const keys = getApiKeys();
   document.getElementById("firebase-url-input").value = getActiveDbUrl();
+  document.getElementById("tmdb-key-input").value = keys.tmdb;
+  document.getElementById("kakao-key-input").value = keys.kakao;
+  document.getElementById("youtube-key-input").value = keys.youtube;
   document.getElementById("db-modal").classList.remove("hidden");
 }
 
@@ -938,13 +965,23 @@ function closeDbModal() {
   document.getElementById("db-modal").classList.add("hidden");
 }
 
-function saveDbUrl() {
-  const val = document.getElementById("firebase-url-input").value.trim();
-  if (!val.startsWith("https://")) {
-    alert("https:// 로 시작하는 올바른 Firebase Realtime Database 주소를 입력해 주세요.");
+function saveSettings() {
+  const fbUrl = document.getElementById("firebase-url-input").value.trim();
+  const tmdbKey = document.getElementById("tmdb-key-input").value.trim();
+  const kakaoKey = document.getElementById("kakao-key-input").value.trim();
+  const ytKey = document.getElementById("youtube-key-input").value.trim();
+
+  if (fbUrl && !fbUrl.startsWith("https://")) {
+    alert("Firebase DB 주소는 https:// 로 시작해야 합니다.");
     return;
   }
-  localStorage.setItem("find_me_firebase_url", val);
+  if (fbUrl) localStorage.setItem("find_me_firebase_url", fbUrl);
+  else localStorage.removeItem("find_me_firebase_url");
+
+  if (tmdbKey) localStorage.setItem("find_me_tmdb_key", tmdbKey);
+  if (kakaoKey) localStorage.setItem("find_me_kakao_key", kakaoKey);
+  if (ytKey) localStorage.setItem("find_me_yt_key", ytKey);
+
   location.reload();
 }
 
@@ -987,7 +1024,6 @@ async function submitAuth() {
   const nickKey = sanitizeKey(rawNick);
   const passHash = await hashPassword(pw);
 
-  // Firebase 연결된 경우 클라우드 계정 조회/생성
   if (firebaseDb) {
     try {
       const snap = await firebaseDb.ref(`find_me_users/${nickKey}`).once("value");
@@ -1027,12 +1063,11 @@ async function submitAuth() {
       }
       return;
     } catch (e) {
-      msgEl.textContent = "DB 연결 오류: 상단 DB 주소 설정과 규칙을 확인해 주세요.";
+      msgEl.textContent = "DB 연결 오류: 상단 설정에서 DB 주소와 규칙을 확인해 주세요.";
       return;
     }
   }
 
-  // Firebase 미연결 시 로컬 브라우저 계정Fallback
   const localUsers = JSON.parse(localStorage.getItem("find_me_local_users") || "{}");
   if (authMode === "signup") {
     if (localUsers[nickKey]) {
@@ -1202,7 +1237,7 @@ const PERSONAS = {
 };
 
 // ==========================================
-// 3. 키워드 가이드 & 매체 데이터 (API 키 불필요 3중 연동)
+// 3. 키워드 가이드 & 매체 메타 데이터
 // ==========================================
 const GUIDE_KEYWORDS = {
   step1: [
@@ -1231,62 +1266,13 @@ const GUIDE_KEYWORDS = {
 };
 
 const CATEGORY_META = {
-  book: { label: "책", icon: "📖", placeholder: "예: 채식주의자, 한강, 데미안", apiLabel: "연동 DB: Open Library 실시간 + 도서 DB" },
+  book: { label: "책", icon: "📖", placeholder: "예: 채식주의자, 한강, 모순, 데미안", apiLabel: "연동 DB: 카카오 책 검색 API 실시간" },
   music: { label: "음악", icon: "🎵", placeholder: "예: 투어스, 아이유, End of Beginning, 검정치마", apiLabel: "연동 DB: Deezer & iTunes 실시간 음원 검색" },
-  movie: { label: "영화", icon: "🎬", placeholder: "예: 패스트 라이브즈, 헤어질 결심, 인터스텔라", apiLabel: "연동 DB: iTunes Movie 실시간 + 영화 DB" },
-  drama: { label: "드라마", icon: "📺", placeholder: "예: 나의 아저씨, 멜로가 체질, 시그널", apiLabel: "연동 DB: TVmaze 실시간 + 드라마 DB" },
-  variety: { label: "예능", icon: "✨", placeholder: "예: 지구오락실, 유 퀴즈 온 더 블럭, 환승연애", apiLabel: "연동 DB: TVmaze 실시간 + 예능 DB" },
-  youtube: { label: "유튜브", icon: "▶️", placeholder: "예: 딩고 킬링보이스, 침착맨, 에센셜 플레이리스트", apiLabel: "연동 DB: 유튜브 채널·콘텐츠 검색" },
-  podcast: { label: "팟캐스트", icon: "🎙️", placeholder: "예: 비밀보장, 지대넓얕, 김혜리의 필름클럽", apiLabel: "연동 DB: iTunes Podcast 실시간 방송 검색" }
-};
-
-const CURATED_CATALOG = {
-  book: [
-    { title: "물고기는 존재하지 않는다", creator: "룰루 밀러", year: "2021", weights: { intellect: 3, philosophy: 2, lyric: 1 } },
-    { title: "채식주의자", creator: "한강", year: "2007", weights: { philosophy: 3, aesthetic: 2, lyric: 2 } },
-    { title: "소년이 온다", creator: "한강", year: "2014", weights: { lyric: 3, philosophy: 3 } },
-    { title: "작별하지 않는다", creator: "한강", year: "2021", weights: { lyric: 4, philosophy: 2 } },
-    { title: "불편한 편의점", creator: "김호연", year: "2021", weights: { warmth: 4, lyric: 1 } },
-    { title: "데미안", creator: "헤르만 헤세", year: "1919", weights: { philosophy: 4, lyric: 2 } },
-    { title: "모순", creator: "양귀자", year: "1998", weights: { lyric: 3, philosophy: 2, warmth: 1 } },
-    { title: "눈먼 자들의 도시", creator: "주제 사라마구", year: "1995", weights: { philosophy: 4, thrill: 2 } }
-  ],
-  music: [
-    { title: "End of Beginning", creator: "Djo", year: "2022", weights: { lyric: 3, aesthetic: 3 } },
-    { title: "첫 만남은 계획대로 되지 않아", creator: "TWS (투어스)", year: "2024", weights: { warmth: 4, lyric: 2 } },
-    { title: "Oh Mymy : 7s", creator: "TWS (투어스)", year: "2024", weights: { thrill: 2, aesthetic: 3 } },
-    { title: "EVERYTHING", creator: "검정치마", year: "2016", weights: { lyric: 4, aesthetic: 2 } },
-    { title: "밤편지", creator: "아이유 (IU)", year: "2017", weights: { lyric: 4, warmth: 2 } },
-    { title: "한 페이지가 될 수 있게", creator: "DAY6", year: "2019", weights: { warmth: 3, lyric: 2 } },
-    { title: "그날이 오면", creator: "투모로우바이투게더 (TXT)", year: "2023", weights: { lyric: 3, warmth: 2 } }
-  ],
-  movie: [
-    { title: "패스트 라이브즈 (Past Lives)", creator: "셀린 송 감독", year: "2023", weights: { lyric: 4, philosophy: 2, aesthetic: 2 } },
-    { title: "헤어질 결심", creator: "박찬욱 감독", year: "2022", weights: { aesthetic: 4, thrill: 2, lyric: 2 } },
-    { title: "리틀 포레스트", creator: "임순례 감독", year: "2018", weights: { warmth: 4, lyric: 2 } },
-    { title: "인셉션 (Inception)", creator: "크리스토퍼 놀란 감독", year: "2010", weights: { thrill: 3, intellect: 3, aesthetic: 2 } }
-  ],
-  drama: [
-    { title: "나의 아저씨", creator: "tvN · 박해영 극본", year: "2018", weights: { warmth: 3, philosophy: 3, lyric: 2 } },
-    { title: "멜로가 체질", creator: "JTBC · 이병헌 연출", year: "2019", weights: { warmth: 3, lyric: 3 } },
-    { title: "시그널", creator: "tvN · 김은희 극본", year: "2016", weights: { thrill: 4, intellect: 2 } },
-    { title: "스물다섯 스물하나", creator: "tvN · 권도은 극본", year: "2022", weights: { lyric: 3, warmth: 3 } }
-  ],
-  variety: [
-    { title: "뿅뿅 지구오락실", creator: "tvN · 나영석 PD", year: "2022", weights: { warmth: 4, thrill: 1 } },
-    { title: "유 퀴즈 온 더 블럭", creator: "tvN", year: "2018", weights: { warmth: 3, intellect: 2, philosophy: 1 } },
-    { title: "데블스 플랜", creator: "Netflix · 정종연 PD", year: "2023", weights: { intellect: 4, thrill: 3 } }
-  ],
-  youtube: [
-    { title: "딩고 뮤직 - 킬링 보이스", creator: "dingo music", year: "YouTube", weights: { aesthetic: 3, lyric: 2 } },
-    { title: "새벽 감성 재즈 & 로파이 플레이리스트", creator: "essential;", year: "YouTube", weights: { aesthetic: 3, lyric: 3 } },
-    { title: "침착맨 삼국지 완전판", creator: "침착맨", year: "YouTube", weights: { warmth: 3, intellect: 2 } }
-  ],
-  podcast: [
-    { title: "송은이 김숙의 비밀보장", creator: "비보티비", year: "Podcast", weights: { warmth: 4 } },
-    { title: "지적 대화를 위한 넓고 얕은 지식", creator: "채사장", year: "Podcast", weights: { intellect: 4, philosophy: 2 } },
-    { title: "김혜리의 필름클럽", creator: "SBS 팟캐스트", year: "Podcast", weights: { aesthetic: 3, lyric: 2, intellect: 2 } }
-  ]
+  movie: { label: "영화", icon: "🎬", placeholder: "예: 파묘, 헤어질 결심, 패스트 라이브즈, 인사이드 아웃", apiLabel: "연동 DB: TMDB 한국어 영화 DB 실시간" },
+  drama: { label: "드라마", icon: "📺", placeholder: "예: 선재 업고 튀어, 나의 아저씨, 멜로가 체질, 눈물의 여왕", apiLabel: "연동 DB: TMDB 한국어 TV·드라마 DB 실시간" },
+  variety: { label: "예능", icon: "✨", placeholder: "예: 흑백요리사, 지구오락실, 유 퀴즈 온 더 블럭, 환승연애", apiLabel: "연동 DB: TMDB 한국어 예능·방송 DB 실시간" },
+  youtube: { label: "유튜브", icon: "▶️", placeholder: "예: 딩고 킬링보이스, 침착맨, 에센셜 플레이리스트", apiLabel: "연동 DB: YouTube Data API v3 실시간" },
+  podcast: { label: "팟캐스트", icon: "🎙️", placeholder: "예: 비밀보장, 지대넓얕, 김혜리의 필름클럽", apiLabel: "연동 DB: Apple iTunes Podcast API 실시간" }
 };
 
 const RECOMMENDATION_POOL = [
@@ -1301,7 +1287,7 @@ const RECOMMENDATION_POOL = [
 ];
 
 // ==========================================
-// 4. 검색 로직 (CORS 우회 Deezer JSONP + iTunes + OpenLibrary + TVmaze)
+// 4. TMDB · 카카오 책 · 유튜브 · 음원 통합 실시간 검색
 // ==========================================
 let currentCategory = "book";
 let currentSearchResults = [];
@@ -1309,6 +1295,24 @@ let selectedWork = null;
 let reviewMode = "guide";
 let selectedGuideKeywords = new Set();
 let radarChartInstance = null;
+
+// TMDB 장르 ID -> 6각형 가중치 자동 변환
+function mapTmdbGenresToWeights(genreIds, isVariety = false) {
+  const w = { lyric: 1, intellect: 1, thrill: 1, warmth: 1, philosophy: 1, aesthetic: 1 };
+  if (isVariety) {
+    w.warmth += 3;
+    return w;
+  }
+  if (!Array.isArray(genreIds)) return w;
+  genreIds.forEach(id => {
+    if ([18, 10749].includes(id)) w.lyric += 2;          // 드라마, 로맨스
+    if ([99, 36, 878].includes(id)) w.intellect += 2;     // 다큐, 역사, SF
+    if ([53, 80, 9648, 28].includes(id)) w.thrill += 2;   // 스릴러, 범죄, 미스터리, 액션
+    if ([35, 10751, 16].includes(id)) w.warmth += 2;      // 코미디, 가족, 애니메이션
+    if ([14, 10402].includes(id)) w.aesthetic += 2;       // 판타지, 음악
+  });
+  return w;
+}
 
 function fetchDeezerJsonp(query) {
   return new Promise((resolve) => {
@@ -1371,26 +1375,48 @@ async function searchMedia() {
 
   const statusEl = document.getElementById("search-status");
   statusEl.textContent = "실시간 검색 중...";
-
+  const keys = getApiKeys();
   let results = [];
-  const lowerQ = query.toLowerCase();
 
-  // 1) 내장 큐레이션 매칭
-  const localMatches = (CURATED_CATALOG[currentCategory] || []).filter(
-    item => item.title.toLowerCase().includes(lowerQ) || item.creator.toLowerCase().includes(lowerQ)
-  ).map(item => ({
-    title: item.title,
-    creator: item.creator,
-    year: item.year,
-    thumb: "",
-    weights: item.weights
-  }));
-  results.push(...localMatches);
-
-  // 2) 외부 실시간 Open API 호출 (API 키 불필요)
   try {
-    if (currentCategory === "music") {
-      // Deezer JSONP (CORS 무관 100% 동작) + iTunes 병렬 호출
+    if (currentCategory === "book") {
+      // 1) 카카오 책 검색 API 호출
+      const kakaoRes = await fetch(`https://dapi.kakao.com/v3/search/book?query=${encodeURIComponent(query)}&size=10`, {
+        headers: { Authorization: `KakaoAK ${keys.kakao}` }
+      });
+      if (kakaoRes.ok) {
+        const kData = await kakaoRes.json();
+        if (Array.isArray(kData.documents)) {
+          kData.documents.forEach(doc => {
+            const authors = Array.isArray(doc.authors) && doc.authors.length > 0 ? doc.authors.join(", ") : "저자 미상";
+            const pubYear = doc.datetime ? doc.datetime.slice(0, 4) : "";
+            results.push({
+              title: doc.title,
+              creator: `${authors}${doc.publisher ? ` · ${doc.publisher}` : ""}`,
+              year: pubYear,
+              thumb: doc.thumbnail || "",
+              weights: { intellect: 2, philosophy: 2, lyric: 1 }
+            });
+          });
+        }
+      }
+      // 카카오 결과가 적거나 로컬 file:// 도메인 제한 시 Open Library 보조 호출
+      if (results.length === 0) {
+        const olRes = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=6`);
+        const olData = await olRes.json();
+        if (olData.docs) {
+          olData.docs.forEach(doc => {
+            results.push({
+              title: doc.title,
+              creator: (doc.author_name && doc.author_name[0]) || "작가 미상",
+              year: doc.first_publish_year || "",
+              thumb: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : "",
+              weights: { intellect: 2, lyric: 2 }
+            });
+          });
+        }
+      }
+    } else if (currentCategory === "music") {
       const [dzResults, itunesRes] = await Promise.all([
         fetchDeezerJsonp(query),
         fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=6`)
@@ -1409,52 +1435,61 @@ async function searchMedia() {
           });
         });
       }
-    } else if (currentCategory === "book") {
-      const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=6`);
-      const data = await res.json();
-      if (data.docs) {
-        data.docs.forEach(doc => {
-          const cover = doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : "";
-          results.push({
-            title: doc.title,
-            creator: (doc.author_name && doc.author_name[0]) || "작가 미상",
-            year: doc.first_publish_year || "",
-            thumb: cover,
-            weights: { intellect: 2, lyric: 2 }
-          });
-        });
-      }
     } else if (currentCategory === "movie") {
-      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=movie&limit=6`);
+      // TMDB 한국어 영화 검색 API
+      const res = await fetch(
+        `https://api.themoviedb.org/3/search/movie?api_key=${encodeURIComponent(keys.tmdb)}&query=${encodeURIComponent(query)}&language=ko-KR&page=1`
+      );
       const data = await res.json();
-      if (data.results) {
-        data.results.forEach(mv => {
+      if (Array.isArray(data.results)) {
+        data.results.slice(0, 10).forEach(mv => {
           results.push({
-            title: mv.trackName,
-            creator: mv.artistName || "영화",
-            year: mv.releaseDate ? mv.releaseDate.slice(0, 4) : "",
-            thumb: mv.artworkUrl100 || "",
-            weights: { aesthetic: 2, thrill: 2 }
+            title: mv.title || mv.original_title,
+            creator: mv.original_title && mv.original_title !== mv.title ? mv.original_title : "영화",
+            year: mv.release_date ? mv.release_date.slice(0, 4) : "",
+            thumb: mv.poster_path ? `https://image.tmdb.org/t/p/w200${mv.poster_path}` : "",
+            weights: mapTmdbGenresToWeights(mv.genre_ids, false)
           });
         });
       }
     } else if (currentCategory === "drama" || currentCategory === "variety") {
-      const res = await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(query)}`);
+      // TMDB 한국어 TV(드라마·예능) 검색 API
+      const res = await fetch(
+        `https://api.themoviedb.org/3/search/tv?api_key=${encodeURIComponent(keys.tmdb)}&query=${encodeURIComponent(query)}&language=ko-KR&page=1`
+      );
       const data = await res.json();
-      if (Array.isArray(data)) {
-        data.slice(0, 6).forEach(entry => {
-          const show = entry.show;
+      if (Array.isArray(data.results)) {
+        data.results.slice(0, 10).forEach(tv => {
           results.push({
-            title: show.name,
-            creator: (show.network && show.network.name) || show.type || "TV 프로그램",
-            year: show.premiered ? show.premiered.slice(0, 4) : "",
-            thumb: show.image ? show.image.medium : "",
-            weights: currentCategory === "drama" ? { lyric: 2, warmth: 2 } : { warmth: 3 }
+            title: tv.name || tv.original_name,
+            creator: tv.original_name && tv.original_name !== tv.name ? tv.original_name : (currentCategory === "variety" ? "예능 프로그램" : "드라마"),
+            year: tv.first_air_date ? tv.first_air_date.slice(0, 4) : "",
+            thumb: tv.poster_path ? `https://image.tmdb.org/t/p/w200${tv.poster_path}` : "",
+            weights: mapTmdbGenresToWeights(tv.genre_ids, currentCategory === "variety")
+          });
+        });
+      }
+    } else if (currentCategory === "youtube") {
+      // YouTube Data API v3 실시간 검색
+      const res = await fetch(
+        `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8&q=${encodeURIComponent(query)}&key=${encodeURIComponent(keys.youtube)}`
+      );
+      const data = await res.json();
+      if (Array.isArray(data.items)) {
+        data.items.forEach(item => {
+          const sn = item.snippet;
+          const decodedTitle = new DOMParser().parseFromString(sn.title, "text/html").body.textContent || sn.title;
+          results.push({
+            title: decodedTitle,
+            creator: sn.channelTitle || "YouTube",
+            year: sn.publishedAt ? sn.publishedAt.slice(0, 10) : "YouTube",
+            thumb: sn.thumbnails && sn.thumbnails.medium ? sn.thumbnails.medium.url : "",
+            weights: { aesthetic: 2, warmth: 2 }
           });
         });
       }
     } else if (currentCategory === "podcast") {
-      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=podcast&limit=6`);
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=podcast&limit=8`);
       const data = await res.json();
       if (data.results) {
         data.results.forEach(pod => {
@@ -1469,7 +1504,7 @@ async function searchMedia() {
       }
     }
   } catch (err) {
-    console.warn("API fallback:", err);
+    console.warn("API 호출 중 예외:", err);
   }
 
   // 중복 제거
@@ -1488,11 +1523,12 @@ async function searchMedia() {
 function renderSearchResults(list, rawQuery) {
   const container = document.getElementById("search-results");
   const meta = CATEGORY_META[currentCategory];
-  const isSquare = ["music", "podcast", "youtube"].includes(currentCategory);
+  const isSquare = ["music", "podcast"].includes(currentCategory);
+  const isWide = currentCategory === "youtube";
 
   let html = list.map((item, idx) => `
     <div class="result-item" onclick="chooseWork(${idx})">
-      <div class="result-thumb ${isSquare ? 'square' : ''}">
+      <div class="result-thumb ${isSquare ? 'square' : ''} ${isWide ? 'wide' : ''}">
         ${item.thumb ? `<img src="${item.thumb}" alt="" style="width:100%; height:100%; object-fit:cover;">` : meta.icon}
       </div>
       <div class="result-info">
@@ -1506,7 +1542,7 @@ function renderSearchResults(list, rawQuery) {
   if (rawQuery) {
     html += `
       <div class="result-item" style="border-style:dashed;" onclick="chooseCustomWork()">
-        <div class="result-thumb ${isSquare ? 'square' : ''}">✍️</div>
+        <div class="result-thumb ${isSquare ? 'square' : ''} ${isWide ? 'wide' : ''}">✍️</div>
         <div class="result-info">
           <div class="result-title">“${escapeHtml(rawQuery)}” 직접 등록하기</div>
           <div class="result-meta">${meta.label} 카테고리에 새 작품으로 추가</div>
@@ -1673,7 +1709,6 @@ async function saveRecord() {
 
   currentUser.records.unshift(newEntry);
 
-  // 누적 벡터 재계산
   const newTotals = getEmptyTotals();
   currentUser.records.forEach(rec => {
     Object.entries(rec.weights || {}).forEach(([axis, val]) => {
@@ -1682,7 +1717,6 @@ async function saveRecord() {
   });
   currentUser.totals = newTotals;
 
-  // DB 또는 로컬 저장
   if (firebaseDb) {
     await firebaseDb.ref(`find_me_users/${currentUser.nickname}`).update({
       records: currentUser.records,
@@ -1723,7 +1757,6 @@ function computeMostSimilarUser(myTotals) {
 
     if (similarity > bestSim) {
       bestSim = similarity;
-      // 내가 아직 보지 않은 작품 찾기
       const myTitles = new Set(currentUser.records.map(r => r.title));
       const candidateWork = other.records.find(r => !myTitles.has(r.title)) || other.records[0];
       bestMatch = {
@@ -1741,7 +1774,6 @@ function updateMapAndArchive() {
   const records = currentUser ? currentUser.records : [];
   const hasRecords = records.length > 0;
 
-  // 빈 상태 vs 콘텐츠 화면 토글 (초기 사용자는 완전히 비어 있음)
   document.getElementById("map-empty-state").classList.toggle("hidden", hasRecords);
   document.getElementById("map-content-wrap").classList.toggle("hidden", !hasRecords);
   document.getElementById("archive-empty-state").classList.toggle("hidden", hasRecords);
@@ -1749,7 +1781,6 @@ function updateMapAndArchive() {
 
   if (!hasRecords) return;
 
-  // 1) 6개 영역 점수 합산
   const totals = getEmptyTotals();
   records.forEach(rec => {
     Object.entries(rec.weights || {}).forEach(([axis, val]) => {
@@ -1769,7 +1800,6 @@ function updateMapAndArchive() {
     }
   });
 
-  // 2) 페르소나 & 감성 리포트
   const persona = PERSONAS[topAxis.key] || PERSONAS.lyric;
   document.getElementById("persona-avatar").innerHTML = persona.svg;
   document.getElementById("persona-badge").textContent = persona.badge;
@@ -1782,7 +1812,6 @@ function updateMapAndArchive() {
   }
   document.getElementById("persona-essay").innerHTML = dynamicStory;
 
-  // 3) 육각형 차트
   const ctx = document.getElementById("radar-chart").getContext("2d");
   if (radarChartInstance) radarChartInstance.destroy();
   radarChartInstance = new Chart(ctx, {
@@ -1819,7 +1848,6 @@ function updateMapAndArchive() {
     }
   });
 
-  // 4) 작품 추천 (핵심 결 / 실제 DB 유저 유사도 매칭 / 숨은 취향)
   let lowestAxis = AXES[0];
   let lowScore = 9999;
   AXES.forEach(a => {
@@ -1850,7 +1878,7 @@ function updateMapAndArchive() {
     neighborHtml = `
       <div class="rec-group-title">🤝 다른 유저와의 취향 유사도 매칭</div>
       <div class="rec-card">
-        <div class="rec-reason">새 Firebase DB에 다른 친구들이 가입해 작품을 기록하면, 나의 육각형 지도와 유사도가 가장 높은 유저의 작품을 자동으로 추천해 드립니다.</div>
+        <div class="rec-reason">Firebase DB에 다른 친구들이 가입해 작품을 기록하면, 나의 육각형 지도와 유사도가 가장 높은 유저의 작품을 자동으로 추천해 드립니다.</div>
       </div>
     `;
   }
@@ -1875,7 +1903,6 @@ function updateMapAndArchive() {
     </div>
   `;
 
-  // 5) 서재 타임라인
   const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
   document.getElementById("archive-count").textContent = `총 ${sorted.length}편`;
   document.getElementById("timeline-list").innerHTML = sorted.map(rec => {
@@ -1916,7 +1943,7 @@ function escapeHtml(str) {
 }
 
 // ==========================================
-// 7. 앱 초기화 및 기존 세션 복원
+// 7. 앱 초기화
 // ==========================================
 async function initApp() {
   document.getElementById("record-date").value = new Date().toISOString().slice(0, 10);
