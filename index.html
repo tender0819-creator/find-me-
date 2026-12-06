@@ -555,7 +555,7 @@
     word-break: keep-all;
   }
 
-  /* 타임라인 */
+  /* 타임라인 & 수정/삭제 버튼 */
   .timeline-item {
     display: flex;
     gap: 12px;
@@ -571,6 +571,38 @@
     padding-top: 2px;
   }
   .tl-body { flex: 1; min-width: 0; }
+  .tl-head-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .tl-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .btn-tl-action {
+    border: 1px solid var(--border-hairline);
+    background: #FDFCFA;
+    color: var(--ink-sub);
+    border-radius: 8px;
+    padding: 3px 8px;
+    font-size: 0.7rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-tl-action:hover {
+    border-color: var(--accent-sage);
+    color: var(--accent-sage);
+    background: var(--accent-sage-light);
+  }
+  .btn-tl-action.del:hover {
+    border-color: var(--accent-terracotta);
+    color: var(--accent-terracotta);
+    background: var(--accent-terracotta-light);
+  }
   .tl-title { font-size: 0.92rem; font-weight: 600; color: var(--ink-main); }
   .tl-review {
     font-family: 'Gowun Batang', serif;
@@ -825,6 +857,56 @@
       <span>나의 서재</span>
     </button>
   </nav>
+</div>
+
+<!-- 기록 수정 모달 -->
+<div class="modal-backdrop hidden" id="edit-modal">
+  <div class="modal-box">
+    <div class="modal-title">기록 다듬기</div>
+    <div class="modal-sub" id="edit-work-subtitle">작품 제목 및 감상 기록을 수정하면 ‘나’의 지도에도 즉시 반영됩니다.</div>
+
+    <div class="auth-field">
+      <label>작품 제목</label>
+      <input type="text" id="edit-title-input">
+    </div>
+    <div class="auth-field">
+      <label>작가 · 아티스트 · 감독</label>
+      <input type="text" id="edit-creator-input">
+    </div>
+    <div class="auth-field">
+      <label>감상한 날짜</label>
+      <input type="date" id="edit-date-input">
+    </div>
+
+    <div class="review-mode-tabs" style="margin-top:12px;">
+      <button type="button" class="rm-tab active" id="edit-tab-guide" onclick="switchEditMode('guide')">✨ 키워드 가이드로 수정</button>
+      <button type="button" class="rm-tab" id="edit-tab-text" onclick="switchEditMode('text')">✍️ 한줄평 직접 수정</button>
+    </div>
+
+    <div id="edit-mode-guide-wrap">
+      <div class="guide-step">
+        <div class="guide-q">Q1. 가장 컸던 감정</div>
+        <div class="kw-pool" id="edit-kw-step-1"></div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-q">Q2. 매력 포인트</div>
+        <div class="kw-pool" id="edit-kw-step-2"></div>
+      </div>
+      <div class="guide-step">
+        <div class="guide-q">Q3. 남은 잔상</div>
+        <div class="kw-pool" id="edit-kw-step-3"></div>
+      </div>
+    </div>
+
+    <div id="edit-mode-text-wrap" class="hidden">
+      <textarea id="edit-review-textarea" rows="3" placeholder="수정할 감상평을 적어주세요."></textarea>
+    </div>
+
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <button type="button" class="rm-tab" style="flex:1; background:var(--bg-soft); padding:12px;" onclick="closeEditModal()">취소</button>
+      <button type="button" class="btn-search" style="flex:2; padding:12px;" onclick="saveEditedRecord()">수정 완료 및 지도 반영</button>
+    </div>
+  </div>
 </div>
 
 <!-- 회원가입 / 로그인 모달 -->
@@ -1597,7 +1679,7 @@ function openReviewEditor() {
   `;
 
   selectedGuideKeywords.clear();
-  document.querySelectorAll(".kw-chip").forEach(el => el.classList.remove("selected"));
+  document.querySelectorAll("#mode-guide-wrap .kw-chip").forEach(el => el.classList.remove("selected"));
   document.getElementById("custom-review-text").value = "";
 
   const card = document.getElementById("review-card");
@@ -1611,7 +1693,7 @@ function resetSelectedWork() {
 }
 
 // ==========================================
-// 5. 감상 저장 & Firebase 동기화
+// 5. 감상 저장 · 수정 · 삭제 & Firebase 동기화
 // ==========================================
 function renderGuideKeywords() {
   ["step1", "step2", "step3"].forEach((stepKey, idx) => {
@@ -1619,7 +1701,47 @@ function renderGuideKeywords() {
     container.innerHTML = GUIDE_KEYWORDS[stepKey].map(kw => `
       <button type="button" class="kw-chip" data-kw="${kw.text}" onclick="toggleGuideKw(this, '${kw.text}')">${kw.text}</button>
     `).join("");
+
+    const editContainer = document.getElementById(`edit-kw-step-${idx + 1}`);
+    editContainer.innerHTML = GUIDE_KEYWORDS[stepKey].map(kw => `
+      <button type="button" class="kw-chip" data-kw="${kw.text}" onclick="toggleEditGuideKw(this, '${kw.text}')">${kw.text}</button>
+    `).join("");
   });
+}
+
+function computeWeightsFromGuide(keywordsArr, baseWeights = {}) {
+  const combined = { ...baseWeights };
+  const allKws = [...GUIDE_KEYWORDS.step1, ...GUIDE_KEYWORDS.step2, ...GUIDE_KEYWORDS.step3];
+  keywordsArr.forEach(kText => {
+    const found = allKws.find(item => item.text === kText);
+    if (found) {
+      Object.entries(found.weights).forEach(([axis, val]) => {
+        combined[axis] = (combined[axis] || 0) + val;
+      });
+    }
+  });
+  return combined;
+}
+
+async function persistCurrentUserData() {
+  const newTotals = getEmptyTotals();
+  currentUser.records.forEach(rec => {
+    Object.entries(rec.weights || {}).forEach(([axis, val]) => {
+      if (newTotals[axis] !== undefined) newTotals[axis] += val;
+    });
+  });
+  currentUser.totals = newTotals;
+
+  if (firebaseDb) {
+    await firebaseDb.ref(`find_me_users/${currentUser.nickname}`).update({
+      records: currentUser.records,
+      totals: currentUser.totals
+    });
+  } else {
+    const localUsers = JSON.parse(localStorage.getItem("find_me_local_users") || "{}");
+    localUsers[currentUser.nickname] = currentUser;
+    localStorage.setItem("find_me_local_users", JSON.stringify(localUsers));
+  }
 }
 
 function toggleGuideKw(el, kwText) {
@@ -1662,7 +1784,8 @@ async function saveRecord() {
   }
 
   const dateVal = document.getElementById("record-date").value || new Date().toISOString().slice(0, 10);
-  const combinedWeights = { ...(selectedWork.baseWeights || {}) };
+  const baseW = selectedWork.baseWeights || {};
+  let combinedWeights = { ...baseW };
   let keywords = [];
   let reviewText = "";
 
@@ -1672,15 +1795,7 @@ async function saveRecord() {
       return;
     }
     keywords = Array.from(selectedGuideKeywords);
-    const allKws = [...GUIDE_KEYWORDS.step1, ...GUIDE_KEYWORDS.step2, ...GUIDE_KEYWORDS.step3];
-    keywords.forEach(kText => {
-      const found = allKws.find(item => item.text === kText);
-      if (found) {
-        Object.entries(found.weights).forEach(([axis, val]) => {
-          combinedWeights[axis] = (combinedWeights[axis] || 0) + val;
-        });
-      }
-    });
+    combinedWeights = computeWeightsFromGuide(keywords, baseW);
     reviewText = `${keywords.map(k => k.replace("#", "")).join(", ")}의 결이 깊이 남았던 작품.`;
   } else {
     const txt = document.getElementById("custom-review-text").value.trim();
@@ -1704,32 +1819,143 @@ async function saveRecord() {
     date: dateVal,
     review: reviewText,
     keywords,
+    baseWeights: baseW,
     weights: combinedWeights
   };
 
   currentUser.records.unshift(newEntry);
-
-  const newTotals = getEmptyTotals();
-  currentUser.records.forEach(rec => {
-    Object.entries(rec.weights || {}).forEach(([axis, val]) => {
-      if (newTotals[axis] !== undefined) newTotals[axis] += val;
-    });
-  });
-  currentUser.totals = newTotals;
-
-  if (firebaseDb) {
-    await firebaseDb.ref(`find_me_users/${currentUser.nickname}`).update({
-      records: currentUser.records,
-      totals: currentUser.totals
-    });
-  } else {
-    const localUsers = JSON.parse(localStorage.getItem("find_me_local_users") || "{}");
-    localUsers[currentUser.nickname] = currentUser;
-    localStorage.setItem("find_me_local_users", JSON.stringify(localUsers));
-  }
+  await persistCurrentUserData();
 
   resetSelectedWork();
   switchTab("map");
+}
+
+// --- 기록 수정 & 삭제 함수 ---
+let editingRecordId = null;
+let editMode = "guide";
+let editSelectedKeywords = new Set();
+
+function openEditModal(recordId) {
+  if (!currentUser) return;
+  const rec = currentUser.records.find(r => r.id === recordId);
+  if (!rec) return;
+
+  editingRecordId = recordId;
+  document.getElementById("edit-title-input").value = rec.title;
+  document.getElementById("edit-creator-input").value = rec.creator;
+  document.getElementById("edit-date-input").value = rec.date;
+
+  editSelectedKeywords.clear();
+  document.querySelectorAll("#edit-mode-guide-wrap .kw-chip").forEach(el => el.classList.remove("selected"));
+
+  const isGuideRecord = Array.isArray(rec.keywords) && rec.keywords.some(k => k !== "#직접기록한감상");
+  if (isGuideRecord) {
+    switchEditMode("guide");
+    rec.keywords.forEach(k => {
+      editSelectedKeywords.add(k);
+      const chip = document.querySelector(`#edit-mode-guide-wrap .kw-chip[data-kw="${k}"]`);
+      if (chip) chip.classList.add("selected");
+    });
+    document.getElementById("edit-review-textarea").value = rec.review;
+  } else {
+    switchEditMode("text");
+    document.getElementById("edit-review-textarea").value = rec.review;
+  }
+
+  document.getElementById("edit-modal").classList.remove("hidden");
+}
+
+function closeEditModal() {
+  editingRecordId = null;
+  document.getElementById("edit-modal").classList.add("hidden");
+}
+
+function switchEditMode(mode) {
+  editMode = mode;
+  document.getElementById("edit-tab-guide").classList.toggle("active", mode === "guide");
+  document.getElementById("edit-tab-text").classList.toggle("active", mode === "text");
+  document.getElementById("edit-mode-guide-wrap").classList.toggle("hidden", mode !== "guide");
+  document.getElementById("edit-mode-text-wrap").classList.toggle("hidden", mode !== "text");
+}
+
+function toggleEditGuideKw(el, kwText) {
+  if (editSelectedKeywords.has(kwText)) {
+    editSelectedKeywords.delete(kwText);
+    el.classList.remove("selected");
+  } else {
+    editSelectedKeywords.add(kwText);
+    el.classList.add("selected");
+  }
+}
+
+async function saveEditedRecord() {
+  if (!currentUser || editingRecordId === null) return;
+  const idx = currentUser.records.findIndex(r => r.id === editingRecordId);
+  if (idx === -1) return;
+
+  const newTitle = document.getElementById("edit-title-input").value.trim();
+  const newCreator = document.getElementById("edit-creator-input").value.trim();
+  const newDate = document.getElementById("edit-date-input").value;
+
+  if (!newTitle) {
+    alert("작품 제목을 입력해 주세요.");
+    return;
+  }
+
+  const oldRec = currentUser.records[idx];
+  const baseW = oldRec.baseWeights || { lyric: 2, warmth: 2 };
+  let newWeights = { ...baseW };
+  let newKeywords = [];
+  let newReview = "";
+
+  if (editMode === "guide") {
+    if (editSelectedKeywords.size === 0) {
+      alert("가이드 키워드를 최소 1개 이상 선택해 주세요!");
+      return;
+    }
+    newKeywords = Array.from(editSelectedKeywords);
+    newWeights = computeWeightsFromGuide(newKeywords, baseW);
+    newReview = `${newKeywords.map(k => k.replace("#", "")).join(", ")}의 결이 깊이 남았던 작품.`;
+  } else {
+    const txt = document.getElementById("edit-review-textarea").value.trim();
+    if (!txt) {
+      alert("한줄평 내용을 입력해 주세요!");
+      return;
+    }
+    newReview = txt;
+    const textWeights = inferWeightsFromText(txt);
+    Object.entries(textWeights).forEach(([axis, val]) => {
+      newWeights[axis] = (newWeights[axis] || 0) + val;
+    });
+    newKeywords = ["#직접기록한감상"];
+  }
+
+  currentUser.records[idx] = {
+    ...oldRec,
+    title: newTitle,
+    creator: newCreator || oldRec.creator,
+    date: newDate || oldRec.date,
+    review: newReview,
+    keywords: newKeywords,
+    weights: newWeights
+  };
+
+  await persistCurrentUserData();
+  closeEditModal();
+  updateMapAndArchive();
+}
+
+async function deleteRecord(recordId) {
+  if (!currentUser) return;
+  const target = currentUser.records.find(r => r.id === recordId);
+  if (!target) return;
+
+  const ok = confirm(`‘${target.title}’ 기록을 삭제할까요?\n삭제하면 ‘나’의 지도에서도 해당 기록의 영향이 제외됩니다.`);
+  if (!ok) return;
+
+  currentUser.records = currentUser.records.filter(r => r.id !== recordId);
+  await persistCurrentUserData();
+  updateMapAndArchive();
 }
 
 // ==========================================
@@ -1916,7 +2142,13 @@ function updateMapAndArchive() {
       <div class="timeline-item">
         <div class="tl-date">${rec.date}<br><span style="color:var(--accent-sage);">${meta.icon} ${meta.label}</span></div>
         <div class="tl-body">
-          <div class="tl-title">${escapeHtml(rec.title)} <span style="font-weight:400; font-size:0.78rem; color:var(--ink-muted);">· ${escapeHtml(rec.creator)}</span></div>
+          <div class="tl-head-row">
+            <div class="tl-title">${escapeHtml(rec.title)} <span style="font-weight:400; font-size:0.78rem; color:var(--ink-muted);">· ${escapeHtml(rec.creator)}</span></div>
+            <div class="tl-actions">
+              <button type="button" class="btn-tl-action" onclick="openEditModal(${rec.id})">수정</button>
+              <button type="button" class="btn-tl-action del" onclick="deleteRecord(${rec.id})">삭제</button>
+            </div>
+          </div>
           <div class="tl-review">“${escapeHtml(rec.review)}”</div>
           <div class="tl-tags">
             ${(rec.keywords || []).map(k => `<span class="tl-tag">${escapeHtml(k)}</span>`).join("")}
