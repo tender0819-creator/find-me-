@@ -2039,7 +2039,7 @@ function updateMapAndArchive() {
   } else if (records.length >= 2) {
     const w1 = records[0];
     const w2 = records[1];
-    dynamicStory += `<br><br>최근 마음에 새긴 <strong>‘${escapeHtml(w1.title)}’</strong>에서는 ${escapeHtml(w1.review)} 또한 앞서 만난 <strong>‘${escapeHtml(w2.title)}’</strong>에서도 ${escapeHtml(w2.review)} 이 두 작품이 나란히 놓이며 당신만의 섬세한 취향의 결이 한층 더 선명해지고 있어요.`;
+    dynamicStory += `<br><br>최근 마음에 새긴 <strong>‘${escapeHtml(w1.title)}’</strong>에서는 ${escapeHtml(w1.review)} <br><br>또한 앞서 만난 <strong>‘${escapeHtml(w2.title)}’</strong>에서도 ${escapeHtml(w2.review)} 이 두 작품이 나란히 놓이며 당신만의 섬세한 취향의 결이 한층 더 선명해지고 있어요.`;
   }
   document.getElementById("persona-essay").innerHTML = dynamicStory;
 
