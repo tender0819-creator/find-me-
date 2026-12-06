@@ -1800,15 +1800,20 @@ function updateMapAndArchive() {
     }
   });
 
+  // 2) 페르소나 & 감성 리포트 (기록 1개 vs 2개 이상 분기)
   const persona = PERSONAS[topAxis.key] || PERSONAS.lyric;
   document.getElementById("persona-avatar").innerHTML = persona.svg;
   document.getElementById("persona-badge").textContent = persona.badge;
   document.getElementById("persona-title").textContent = persona.title;
 
-  const w1 = records[0];
   let dynamicStory = persona.desc;
-  if (w1) {
+  if (records.length === 1) {
+    const w1 = records[0];
     dynamicStory += `<br><br>특히 최근 기록한 <strong>‘${escapeHtml(w1.title)}’</strong>에서는 ${escapeHtml(w1.review)} 당신의 시선은 스쳐 지나가는 장면 속에서도 고유한 의미를 길어 올리고 있어요.`;
+  } else if (records.length >= 2) {
+    const w1 = records[0];
+    const w2 = records[1];
+    dynamicStory += `<br><br>최근 마음에 새긴 <strong>‘${escapeHtml(w1.title)}’</strong>에서는 ${escapeHtml(w1.review)} 또한 앞서 만난 <strong>‘${escapeHtml(w2.title)}’</strong>에서도 ${escapeHtml(w2.review)} 이 두 작품이 나란히 놓이며 당신만의 섬세한 취향의 결이 한층 더 선명해지고 있어요.`;
   }
   document.getElementById("persona-essay").innerHTML = dynamicStory;
 
