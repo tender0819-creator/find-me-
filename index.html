@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>'나'를 찾아서 — 내가 사랑한 작품들로 보는 나의 모습</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<!-- Firebase SDK (Realtime Database) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+  :root {
+    --bg-paper: #FAF7F2;
+    --bg-card: #FFFFFF;
+    --bg-soft: #F3EFE8;
+    --ink-main: #2C2926;
+    --ink-sub: #6E675F;
+    --ink-muted: #9B938A;
+    --accent-sage: #6B8E78;
+    --accent-sage-light: #E8F0EB;
+    --accent-terracotta: #C67D63;
+    --accent-terracotta-light: #F8EBE6;
+    --accent-lavender: #847996;
+    --accent-lavender-light: #EFEBF4;
+    --border-hairline: #E6DFD5;
+    --shadow-card: 0 8px 28px rgba(44, 41, 38, 0.05);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background-color: var(--bg-paper);
+    background-image:
+      radial-gradient(rgba(198, 125, 99, 0.06) 1px, transparent 0),
+      radial-gradient(rgba(107, 142, 120, 0.06) 1px, transparent 0);
+    background-size: 36px 36px;
+    background-position: 0 0, 18px 18px;
+    color: var(--ink-main);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 0 0 84px;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 480px;
+    min-height: 100vh;
+    background: rgba(250, 247, 242, 0.94);
+    position: relative;
+    padding: 16px 18px 40px;
+  }
+
+  /* 상단 상태바 (DB 상태 & 유저 정보) */
+  .top-utility-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .db-pill {
+    font-size: 0.72rem;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-hairline);
+    background: #FFF;
+    color: var(--ink-sub);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 500;
+  }
+  .db-pill.online {
+    background: var(--accent-sage-light);
+    border-color: rgba(107, 142, 120, 0.4);
+    color: #3D5A47;
+  }
+  .user-pill {
+    font-size: 0.74rem;
+    color: var(--ink-sub);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-logout {
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-soft);
+    color: var(--ink-sub);
+    border-radius: 999px;
+    padding: 4px 9px;
+    font-size: 0.7rem;
+    cursor: pointer;
+  }
+
+  /* 서정적 헤더 */
+  .app-header {
+    text-align: center;
+    padding: 10px 6px 18px;
+    border-bottom: 1px solid var(--border-hairline);
+    margin-bottom: 18px;
+  }
+  .header-eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    color: var(--accent-sage);
+    font-weight: 600;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+  }
+  .app-header h1 {
+    font-family: 'Gowun Batang', serif;
+    font-size: 1.72rem;
+    font-weight: 700;
+    color: var(--ink-main);
+    letter-spacing: -0.02em;
+    margin-bottom: 5px;
+  }
+  .app-header p {
+    font-family: 'Gowun Batang', serif;
+    font-size: 0.88rem;
+    color: var(--ink-sub);
+    line-height: 1.5;
+  }
+
+  /* 하단 탭 네비게이션 */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border-hairline);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    z-index: 40;
+  }
+  .nav-btn {
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 4px;
+    cursor: pointer;
+    color: var(--ink-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition: color 0.2s;
+  }
+  .nav-btn .nav-icon { font-size: 1.2rem; line-height: 1; }
+  .nav-btn.active { color: var(--accent-sage); font-weight: 600; }
+
+  /* 카드 공통 */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-hairline);
+    border-radius: 22px;
+    padding: 20px 18px;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 16px;
+  }
+  .card-title {
+    font-family: 'Gowun Batang', serif;
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--ink-main);
+    margin-bottom: 4px;
+  }
+  .card-sub {
+    font-size: 0.82rem;
+    color: var(--ink-sub);
+    line-height: 1.45;
+    margin-bottom: 14px;
+    word-break: keep-all;
+  }
+
+  /* 카테고리 그리드 */
+  .media-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin-bottom: 14px;
+  }
+  .media-chip {
+    background: var(--bg-soft);
+    border: 1.5px solid transparent;
+    border-radius: 14px;
+    padding: 9px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+    transition: all 0.18s;
+    color: var(--ink-sub);
+    font-size: 0.76rem;
+    font-weight: 500;
+  }
+  .media-chip .m-ico { font-size: 1.15rem; }
+  .media-chip.active {
+    background: var(--accent-sage-light);
+    border-color: var(--accent-sage);
+    color: #3D5A47;
+    font-weight: 600;
+  }
+
+  /* 입력창 & 버튼 */
+  .search-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  input[type="text"], input[type="password"], input[type="date"], textarea {
+    font-family: 'Noto Sans KR', sans-serif;
+    width: 100%;
+    border: 1.5px solid var(--border-hairline);
+    border-radius: 14px;
+    padding: 11px 14px;
+    font-size: 16px;
+    background: #FDFCFA;
+    color: var(--ink-main);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, textarea:focus {
+    border-color: var(--accent-sage);
+    background: #FFF;
+  }
+  .btn-search {
+    background: var(--accent-sage);
+    color: #FFF;
+    border: none;
+    border-radius: 14px;
+    padding: 0 16px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .api-hint {
+    font-size: 0.73rem;
+    color: var(--ink-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    gap: 6px;
+  }
+  .api-badge {
+    background: var(--bg-soft);
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    color: var(--ink-sub);
+    flex-shrink: 0;
+  }
+
+  /* 검색 결과 리스트 */
+  .search-results {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+    margin-top: 8px;
+  }
+  .result-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    background: #FDFCFA;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .result-item:hover {
+    border-color: var(--accent-sage);
+    background: var(--accent-sage-light);
+  }
+  .result-thumb {
+    width: 44px;
+    height: 60px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--bg-soft);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    color: var(--ink-muted);
+    overflow: hidden;
+  }
+  .result-thumb.square { width: 52px; height: 52px; }
+  .result-info { flex: 1; min-width: 0; }
+  .result-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .result-meta {
+    font-size: 0.76rem;
+    color: var(--ink-sub);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 선택된 작품 카드 */
+  .selected-work-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--accent-terracotta-light);
+    border: 1px solid rgba(198, 125, 99, 0.3);
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .btn-text-small {
+    background: transparent;
+    border: none;
+    color: var(--accent-terracotta);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    flex-shrink: 0;
+  }
+
+  /* 감상 기록 모드 */
+  .review-mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: var(--bg-soft);
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+  }
+  .rm-tab {
+    border: none;
+    background: transparent;
+    padding: 8px 6px;
+    border-radius: 9px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--ink-sub);
+    cursor: pointer;
+  }
+  .rm-tab.active {
+    background: #FFF;
+    color: var(--ink-main);
+    font-weight: 600;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+
+  .guide-step { margin-bottom: 12px; }
+  .guide-q {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ink-sub);
+    margin-bottom: 6px;
+  }
+  .kw-pool { display: flex; flex-wrap: wrap; gap: 6px; }
+  .kw-chip {
+    border: 1px solid var(--border-hairline);
+    background: #FDFCFA;
+    color: var(--ink-sub);
+    font-size: 0.78rem;
+    padding: 6px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .kw-chip.selected {
+    background: var(--accent-lavender-light);
+    border-color: var(--accent-lavender);
+    color: #4E4460;
+    font-weight: 600;
+  }
+
+  .btn-primary-full {
+    width: 100%;
+    background: var(--ink-main);
+    color: #FAF7F2;
+    border: none;
+    border-radius: 16px;
+    padding: 14px;
+    font-family: 'Gowun Batang', serif;
+    font-size: 1.02rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  /* 빈 상태 (초기 사용자 화면) */
+  .empty-state-box {
+    text-align: center;
+    padding: 36px 20px;
+    background: var(--bg-card);
+    border: 1px dashed var(--border-hairline);
+    border-radius: 22px;
+    margin-bottom: 16px;
+  }
+  .empty-icon { font-size: 2.4rem; margin-bottom: 10px; }
+  .empty-title {
+    font-family: 'Gowun Batang', serif;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--ink-main);
+    margin-bottom: 8px;
+  }
+  .empty-desc {
+    font-size: 0.85rem;
+    color: var(--ink-sub);
+    line-height: 1.6;
+    margin-bottom: 16px;
+    word-break: keep-all;
+  }
+  .btn-soft-action {
+    background: var(--accent-sage);
+    color: #FFF;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* '나'의 지도 페르소나 & 차트 */
+  .persona-box {
+    background: linear-gradient(180deg, #F6F2EB 0%, #FFFFFF 100%);
+    border: 1px solid var(--border-hairline);
+    border-radius: 22px;
+    padding: 20px 16px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .persona-avatar {
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 12px;
+    border-radius: 50%;
+    background: #FFF;
+    border: 2px solid var(--border-hairline);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.05);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .persona-tag {
+    display: inline-block;
+    background: var(--accent-sage-light);
+    color: #3D5A47;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .persona-title {
+    font-family: 'Gowun Batang', serif;
+    font-size: 1.32rem;
+    font-weight: 700;
+    color: var(--ink-main);
+    margin-bottom: 10px;
+  }
+  .persona-essay {
+    font-family: 'Gowun Batang', serif;
+    font-size: 0.9rem;
+    line-height: 1.72;
+    color: var(--ink-main);
+    text-align: left;
+    background: rgba(255,255,255,0.85);
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid var(--border-hairline);
+    word-break: keep-all;
+  }
+
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 340px;
+    margin: 8px auto 4px;
+  }
+
+  /* 추천 카드 */
+  .rec-group-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent-terracotta);
+    margin: 14px 0 6px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .rec-card {
+    background: #FDFCFA;
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    padding: 11px 13px;
+    margin-bottom: 8px;
+  }
+  .rec-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 3px;
+  }
+  .rec-card-title { font-size: 0.9rem; font-weight: 600; color: var(--ink-main); }
+  .rec-cat-pill {
+    font-size: 0.7rem;
+    background: var(--bg-soft);
+    color: var(--ink-sub);
+    padding: 2px 7px;
+    border-radius: 999px;
+  }
+  .rec-reason {
+    font-size: 0.78rem;
+    color: var(--ink-sub);
+    line-height: 1.45;
+    word-break: keep-all;
+  }
+
+  /* 타임라인 */
+  .timeline-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .timeline-item:last-child { border-bottom: none; }
+  .tl-date {
+    font-size: 0.74rem;
+    color: var(--ink-muted);
+    width: 68px;
+    flex-shrink: 0;
+    padding-top: 2px;
+  }
+  .tl-body { flex: 1; min-width: 0; }
+  .tl-title { font-size: 0.92rem; font-weight: 600; color: var(--ink-main); }
+  .tl-review {
+    font-family: 'Gowun Batang', serif;
+    font-size: 0.84rem;
+    color: var(--ink-sub);
+    margin-top: 4px;
+    line-height: 1.5;
+    word-break: keep-all;
+  }
+  .tl-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .tl-tag {
+    font-size: 0.7rem;
+    background: var(--bg-soft);
+    color: var(--ink-sub);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  /* 모달 (로그인/회원가입 & DB 설정) */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(44, 41, 38, 0.55);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 100;
+  }
+  .modal-box {
+    width: 100%;
+    max-width: 400px;
+    background: var(--bg-paper);
+    border: 1px solid var(--border-hairline);
+    border-radius: 24px;
+    padding: 24px 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.18);
+  }
+  .modal-title {
+    font-family: 'Gowun Batang', serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 6px;
+  }
+  .modal-sub {
+    font-size: 0.82rem;
+    color: var(--ink-sub);
+    text-align: center;
+    line-height: 1.5;
+    margin-bottom: 16px;
+    word-break: keep-all;
+  }
+  .auth-field { margin-bottom: 10px; }
+  .auth-field label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--ink-sub);
+    margin-bottom: 4px;
+  }
+  .auth-msg {
+    font-size: 0.78rem;
+    color: var(--accent-terracotta);
+    text-align: center;
+    min-height: 18px;
+    margin-top: 6px;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- 상단 유틸리티 바 -->
+  <div class="top-utility-bar">
+    <button type="button" class="db-pill" id="db-status-btn" onclick="openDbModal()">
+      🟡 DB 주소 설정
+    </button>
+    <div class="user-pill" id="user-info-bar">
+      <span id="current-user-label">로그인이 필요합니다</span>
+      <button type="button" class="btn-logout hidden" id="logout-btn" onclick="logoutUser()">로그아웃</button>
+    </div>
+  </div>
+
+  <header class="app-header">
+    <div class="header-eyebrow">Archive of My Taste</div>
+    <h1>‘나’를 찾아서</h1>
+    <p>내가 사랑한 작품들로 천천히 그려보는 나의 지도</p>
+  </header>
+
+  <!-- 탭 1: 작품 기록하기 -->
+  <main id="view-record">
+    <div class="card">
+      <div class="card-title">1. 오늘 마주한 작품 찾기</div>
+      <div class="card-sub">매체를 고르고 제목이나 아티스트를 검색해 보세요. (API 키 없이 즉시 작동)</div>
+
+      <div class="media-grid" id="media-grid">
+        <button type="button" class="media-chip active" data-cat="book" onclick="selectCategory('book')">
+          <span class="m-ico">📖</span><span>책</span>
+        </button>
+        <button type="button" class="media-chip" data-cat="music" onclick="selectCategory('music')">
+          <span class="m-ico">🎵</span><span>음악</span>
+        </button>
+        <button type="button" class="media-chip" data-cat="movie" onclick="selectCategory('movie')">
+          <span class="m-ico">🎬</span><span>영화</span>
+        </button>
+        <button type="button" class="media-chip" data-cat="drama" onclick="selectCategory('drama')">
+          <span class="m-ico">📺</span><span>드라마</span>
+        </button>
+        <button type="button" class="media-chip" data-cat="variety" onclick="selectCategory('variety')">
+          <span class="m-ico">✨</span><span>예능</span>
+        </button>
+        <button type="button" class="media-chip" data-cat="youtube" onclick="selectCategory('youtube')">
+          <span class="m-ico">▶️</span><span>유튜브</span>
+        </button>
+        <button type="button" class="media-chip" data-cat="podcast" onclick="selectCategory('podcast')">
+          <span class="m-ico">🎙️</span><span>팟캐스트</span>
+        </button>
+      </div>
+
+      <div class="search-row">
+        <input type="text" id="search-input" placeholder="예: 채식주의자, 한강, 데미안" onkeydown="if(event.key==='Enter') searchMedia()">
+        <button type="button" class="btn-search" onclick="searchMedia()">검색</button>
+      </div>
+
+      <div class="api-hint">
+        <span id="api-source-label">연동 DB: Open Library 실시간 + 도서 DB</span>
+        <span class="api-badge" id="search-status">검색어를 입력해 주세요</span>
+      </div>
+
+      <div class="search-results" id="search-results"></div>
+    </div>
+
+    <!-- 선택 후 감상 기록 카드 -->
+    <div class="card hidden" id="review-card">
+      <div class="card-title">2. 마음에 남은 흔적 남기기</div>
+      <div class="card-sub">이 작품이 건넨 감정과 생각을 기록하면 ‘나’의 지도에 반영됩니다.</div>
+
+      <div class="selected-work-banner" id="selected-work-banner"></div>
+
+      <div style="margin-bottom: 12px;">
+        <label style="display:block; font-size:0.78rem; font-weight:600; color:var(--ink-sub); margin-bottom:5px;">감상한 날짜</label>
+        <input type="date" id="record-date">
+      </div>
+
+      <div class="review-mode-tabs">
+        <button type="button" class="rm-tab active" id="tab-guide" onclick="switchReviewMode('guide')">✨ 키워드 가이드로 선택</button>
+        <button type="button" class="rm-tab" id="tab-text" onclick="switchReviewMode('text')">✍️ 직접 한줄평 작성</button>
+      </div>
+
+      <!-- 가이드 키워드 선택 모드 -->
+      <div id="mode-guide-wrap">
+        <div class="guide-step">
+          <div class="guide-q">Q1. 이 작품을 만났을 때 어떤 감정이 가장 컸나요?</div>
+          <div class="kw-pool" id="kw-step-1"></div>
+        </div>
+        <div class="guide-step">
+          <div class="guide-q">Q2. 이 작품의 어떤 점이 특히 매력적이었나요?</div>
+          <div class="kw-pool" id="kw-step-2"></div>
+        </div>
+        <div class="guide-step">
+          <div class="guide-q">Q3. 다 보고 난 뒤 나에게 남은 잔상은 무엇인가요?</div>
+          <div class="kw-pool" id="kw-step-3"></div>
+        </div>
+      </div>
+
+      <!-- 직접 작성 모드 -->
+      <div id="mode-text-wrap" class="hidden">
+        <textarea id="custom-review-text" rows="3" placeholder="이 작품에서 느낀 점, 기억에 남는 대사나 장면을 자유롭게 적어주세요."></textarea>
+      </div>
+
+      <button type="button" class="btn-primary-full" onclick="saveRecord()">‘나’의 지도에 반영하기 🌿</button>
+    </div>
+  </main>
+
+  <!-- 탭 2: '나'의 지도 -->
+  <main id="view-map" class="hidden">
+    <!-- 초기 사용자용 빈 지도 안내 -->
+    <div id="map-empty-state" class="empty-state-box">
+      <div class="empty-icon">🧭</div>
+      <div class="empty-title">아직 그려진 지도가 없어요</div>
+      <div class="empty-desc">
+        첫 번째 책이나 음악, 영화를 기록해 보세요.<br>
+        당신이 사랑한 작품들이 모이면 육각형 내면 지도와<br>
+        당신만의 감성 캐릭터가 깨어납니다.
+      </div>
+      <button type="button" class="btn-soft-action" onclick="switchTab('record')">첫 작품 기록하러 가기 ✒️</button>
+    </div>
+
+    <!-- 기록이 1개 이상일 때 표시되는 지도 -->
+    <div id="map-content-wrap" class="hidden">
+      <div class="persona-box">
+        <div class="persona-avatar" id="persona-avatar"></div>
+        <div class="persona-tag" id="persona-badge">당신의 내면 풍경</div>
+        <div class="persona-title" id="persona-title"></div>
+        <div class="persona-essay" id="persona-essay"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">나의 취향 육각형 지도</div>
+        <div class="card-sub">기록한 작품과 감상 키워드가 6가지 내면 영역으로 모여 형태를 이룹니다.</div>
+        <div class="chart-wrap">
+          <canvas id="radar-chart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">당신을 위한 다음 작품 제안</div>
+        <div class="card-sub">나의 지도와 다른 유저들의 취향 유사도 데이터를 바탕으로 골랐어요.</div>
+        <div id="recommendations-list"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- 탭 3: 나의 기록 서재 -->
+  <main id="view-archive" class="hidden">
+    <div id="archive-empty-state" class="empty-state-box">
+      <div class="empty-icon">📚</div>
+      <div class="empty-title">서재가 비어 있습니다</div>
+      <div class="empty-desc">
+        오늘 읽은 책이나 들은 노래 한 곡부터<br>
+        차곡차곡 나만의 취향 연대기를 채워보세요.
+      </div>
+      <button type="button" class="btn-soft-action" onclick="switchTab('record')">작품 추가하기</button>
+    </div>
+
+    <div id="archive-content-wrap" class="card hidden">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+        <div class="card-title">기록된 작품 서재</div>
+        <span class="api-badge" id="archive-count">총 0편</span>
+      </div>
+      <div class="card-sub">날짜순으로 쌓인 나의 취향 연대기입니다.</div>
+      <div id="timeline-list"></div>
+    </div>
+  </main>
+
+  <!-- 하단 네비게이션 -->
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" id="nav-record" onclick="switchTab('record')">
+      <span class="nav-icon">✒️</span>
+      <span>기록하기</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-map" onclick="switchTab('map')">
+      <span class="nav-icon">🧭</span>
+      <span>‘나’의 지도</span>
+    </button>
+    <button type="button" class="nav-btn" id="nav-archive" onclick="switchTab('archive')">
+      <span class="nav-icon">📚</span>
+      <span>나의 서재</span>
+    </button>
+  </nav>
+</div>
+
+<!-- 회원가입 / 로그인 모달 -->
+<div class="modal-backdrop" id="auth-modal">
+  <div class="modal-box">
+    <div class="header-eyebrow" style="text-align:center;">Archive of My Taste</div>
+    <div class="modal-title">‘나’를 찾아서 시작하기</div>
+    <div class="modal-sub">
+      닉네임과 비밀번호를 입력하면 나의 기록과 지도가 안전하게 저장됩니다.<br>
+      (처음이신 분은 입력하신 정보로 바로 가입됩니다)
+    </div>
+
+    <div class="review-mode-tabs" style="margin-bottom:14px;">
+      <button type="button" class="rm-tab active" id="auth-tab-login" onclick="setAuthMode('login')">로그인</button>
+      <button type="button" class="rm-tab" id="auth-tab-signup" onclick="setAuthMode('signup')">새 계정 만들기</button>
+    </div>
+
+    <div class="auth-field">
+      <label>닉네임 (또는 이름)</label>
+      <input type="text" id="auth-nickname" placeholder="예: 서윤, 새벽산책자" maxlength="20">
+    </div>
+    <div class="auth-field">
+      <label>비밀번호</label>
+      <input type="password" id="auth-password" placeholder="4자 이상 입력" onkeydown="if(event.key==='Enter') submitAuth()">
+    </div>
+
+    <div class="auth-msg" id="auth-msg"></div>
+
+    <button type="button" class="btn-primary-full" id="auth-submit-btn" onclick="submitAuth()">나의 서재로 들어가기 🌿</button>
+  </div>
+</div>
+
+<!-- 새 Firebase DB 주소 설정 모달 -->
+<div class="modal-backdrop hidden" id="db-modal">
+  <div class="modal-box">
+    <div class="modal-title">새 Firebase DB 연결</div>
+    <div class="modal-sub">
+      다른 유저들과 취향 유사도를 분석하고 기록을 동기화하려면<br>
+      새 Firebase Realtime Database 주소를 입력해 주세요.
+    </div>
+    <div class="auth-field">
+      <label>Firebase Realtime Database URL</label>
+      <input type="text" id="firebase-url-input" placeholder="https://your-project-default-rtdb.firebaseio.com/">
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button type="button" class="rm-tab" style="flex:1; background:var(--bg-soft);" onclick="closeDbModal()">닫기</button>
+      <button type="button" class="btn-search" style="flex:2; padding:12px;" onclick="saveDbUrl()">연결 및 저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==========================================
+// 0. 새 Firebase DB 설정 (여기에 새 DB 주소를 넣으면 기본 고정됩니다)
+// ==========================================
+const PRESET_FIREBASE_DB_URL = "";
+
+let firebaseDb = null;
+let isDbOnline = false;
+let currentUser = null; // { nickname, passHash, records: [], totals: {} }
+let allUsersMap = {};   // 유사도 비교용 전체 유저 데이터
+let authMode = "login";
+
+function getActiveDbUrl() {
+  return localStorage.getItem("find_me_firebase_url") || PRESET_FIREBASE_DB_URL;
+}
+
+function initFirebase() {
+  const url = getActiveDbUrl().trim();
+  const btn = document.getElementById("db-status-btn");
+  if (!url) {
+    btn.className = "db-pill";
+    btn.textContent = "🟡 DB 주소 미설정 (클릭)";
+    return;
+  }
+
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp({ databaseURL: url });
+    }
+    firebaseDb = firebase.database();
+    firebaseDb.ref("find_me_users").on("value", (snap) => {
+      isDbOnline = true;
+      btn.className = "db-pill online";
+      btn.textContent = "🟢 실시간 DB 동기화 중";
+      allUsersMap = snap.val() || {};
+
+      // 로그인 상태라면 최신 유저 데이터 동기화
+      if (currentUser && allUsersMap[currentUser.nickname]) {
+        currentUser.records = allUsersMap[currentUser.nickname].records || [];
+        currentUser.totals = allUsersMap[currentUser.nickname].totals || getEmptyTotals();
+        updateMapAndArchive();
+      }
+    }, (err) => {
+      console.warn("Firebase read error:", err);
+      btn.className = "db-pill";
+      btn.textContent = "🔴 DB 권한 확인 필요";
+    });
+  } catch (e) {
+    console.error("Firebase init error:", e);
+    btn.className = "db-pill";
+    btn.textContent = "🔴 DB 주소 오류";
+  }
+}
+
+function openDbModal() {
+  document.getElementById("firebase-url-input").value = getActiveDbUrl();
+  document.getElementById("db-modal").classList.remove("hidden");
+}
+
+function closeDbModal() {
+  document.getElementById("db-modal").classList.add("hidden");
+}
+
+function saveDbUrl() {
+  const val = document.getElementById("firebase-url-input").value.trim();
+  if (!val.startsWith("https://")) {
+    alert("https:// 로 시작하는 올바른 Firebase Realtime Database 주소를 입력해 주세요.");
+    return;
+  }
+  localStorage.setItem("find_me_firebase_url", val);
+  location.reload();
+}
+
+// ==========================================
+// 1. 회원가입 & 로그인 (SHA-256 비밀번호 해시)
+// ==========================================
+function setAuthMode(mode) {
+  authMode = mode;
+  document.getElementById("auth-tab-login").classList.toggle("active", mode === "login");
+  document.getElementById("auth-tab-signup").classList.toggle("active", mode === "signup");
+  document.getElementById("auth-submit-btn").textContent =
+    mode === "login" ? "나의 서재로 들어가기 🌿" : "새 계정 만들고 시작하기 ✨";
+  document.getElementById("auth-msg").textContent = "";
+}
+
+async function hashPassword(pw) {
+  const enc = new TextEncoder().encode(pw);
+  const buf = await crypto.subtle.digest("SHA-256", enc);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+function sanitizeKey(nickname) {
+  return nickname.replace(/[.#$\[\]\/]/g, "_").trim();
+}
+
+async function submitAuth() {
+  const rawNick = document.getElementById("auth-nickname").value.trim();
+  const pw = document.getElementById("auth-password").value;
+  const msgEl = document.getElementById("auth-msg");
+
+  if (!rawNick || rawNick.length < 1) {
+    msgEl.textContent = "닉네임(또는 이름)을 입력해 주세요.";
+    return;
+  }
+  if (!pw || pw.length < 4) {
+    msgEl.textContent = "비밀번호는 4자 이상 입력해 주세요.";
+    return;
+  }
+
+  const nickKey = sanitizeKey(rawNick);
+  const passHash = await hashPassword(pw);
+
+  // Firebase 연결된 경우 클라우드 계정 조회/생성
+  if (firebaseDb) {
+    try {
+      const snap = await firebaseDb.ref(`find_me_users/${nickKey}`).once("value");
+      const existing = snap.val();
+
+      if (authMode === "signup") {
+        if (existing) {
+          msgEl.textContent = "이미 사용 중인 닉네임입니다. 로그인 탭을 이용해 주세요.";
+          return;
+        }
+        const newUserObj = {
+          nickname: nickKey,
+          displayName: rawNick,
+          passHash,
+          records: [],
+          totals: getEmptyTotals(),
+          createdAt: Date.now()
+        };
+        await firebaseDb.ref(`find_me_users/${nickKey}`).set(newUserObj);
+        completeLogin(newUserObj);
+      } else {
+        if (!existing) {
+          msgEl.textContent = "존재하지 않는 닉네임입니다. '새 계정 만들기'를 눌러 가입해 주세요.";
+          return;
+        }
+        if (existing.passHash !== passHash) {
+          msgEl.textContent = "비밀번호가 일치하지 않습니다.";
+          return;
+        }
+        completeLogin({
+          nickname: nickKey,
+          displayName: existing.displayName || rawNick,
+          passHash,
+          records: existing.records || [],
+          totals: existing.totals || getEmptyTotals()
+        });
+      }
+      return;
+    } catch (e) {
+      msgEl.textContent = "DB 연결 오류: 상단 DB 주소 설정과 규칙을 확인해 주세요.";
+      return;
+    }
+  }
+
+  // Firebase 미연결 시 로컬 브라우저 계정Fallback
+  const localUsers = JSON.parse(localStorage.getItem("find_me_local_users") || "{}");
+  if (authMode === "signup") {
+    if (localUsers[nickKey]) {
+      msgEl.textContent = "이미 등록된 닉네임입니다.";
+      return;
+    }
+    const newUserObj = {
+      nickname: nickKey,
+      displayName: rawNick,
+      passHash,
+      records: [],
+      totals: getEmptyTotals()
+    };
+    localUsers[nickKey] = newUserObj;
+    localStorage.setItem("find_me_local_users", JSON.stringify(localUsers));
+    completeLogin(newUserObj);
+  } else {
+    const existing = localUsers[nickKey];
+    if (!existing) {
+      msgEl.textContent = "등록되지 않은 닉네임입니다. '새 계정 만들기'로 가입해 주세요.";
+      return;
+    }
+    if (existing.passHash !== passHash) {
+      msgEl.textContent = "비밀번호가 일치하지 않습니다.";
+      return;
+    }
+    completeLogin(existing);
+  }
+}
+
+function completeLogin(userObj) {
+  currentUser = {
+    nickname: userObj.nickname,
+    displayName: userObj.displayName || userObj.nickname,
+    passHash: userObj.passHash,
+    records: Array.isArray(userObj.records) ? userObj.records : [],
+    totals: userObj.totals || getEmptyTotals()
+  };
+  localStorage.setItem("find_me_session", JSON.stringify({
+    nickname: currentUser.nickname,
+    displayName: currentUser.displayName,
+    passHash: currentUser.passHash
+  }));
+
+  document.getElementById("auth-modal").classList.add("hidden");
+  document.getElementById("current-user-label").textContent = `${currentUser.displayName}님의 서재`;
+  document.getElementById("logout-btn").classList.remove("hidden");
+
+  updateMapAndArchive();
+}
+
+function logoutUser() {
+  localStorage.removeItem("find_me_session");
+  currentUser = null;
+  document.getElementById("current-user-label").textContent = "로그인이 필요합니다";
+  document.getElementById("logout-btn").classList.add("hidden");
+  document.getElementById("auth-password").value = "";
+  document.getElementById("auth-msg").textContent = "";
+  document.getElementById("auth-modal").classList.remove("hidden");
+}
+
+function getEmptyTotals() {
+  return { lyric: 0, intellect: 0, thrill: 0, warmth: 0, philosophy: 0, aesthetic: 0 };
+}
+
+// ==========================================
+// 2. 6각형 영역 & 감성 캐릭터 정의
+// ==========================================
+const AXES = [
+  { key: "lyric", label: "서정·감성" },
+  { key: "intellect", label: "지적·탐구" },
+  { key: "thrill", label: "몰입·서스펜스" },
+  { key: "warmth", label: "일상·온기" },
+  { key: "philosophy", label: "철학·사유" },
+  { key: "aesthetic", label: "예술·미학" }
+];
+
+const PERSONAS = {
+  lyric: {
+    badge: "서정·감성 중심형",
+    title: "달빛 아래 문장을 줍는 몽상가",
+    svg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <rect width="120" height="120" fill="#EFEBF4"/>
+      <circle cx="86" cy="30" r="11" fill="#F6E3BA"/>
+      <circle cx="60" cy="112" r="38" fill="#847996"/>
+      <circle cx="60" cy="58" r="22" fill="#FBE8D9"/>
+      <path d="M38 56 C38 32, 82 32, 82 56 C78 44, 42 44, 38 56 Z" fill="#4A423F"/>
+      <path d="M48 56 Q52 59 56 56" stroke="#4A423F" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M64 56 Q68 59 72 56" stroke="#4A423F" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M56 66 Q60 69 64 66" stroke="#C67D63" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>`,
+    desc: "당신은 이야기가 남기는 잔잔한 여운과 인물의 미세한 감정선을 오래도록 곱씹는 사람입니다. 화려한 사건보다 마음 한구석을 조용히 두드리는 섬세한 표현에 깊이 반응하네요."
+  },
+  intellect: {
+    badge: "지적·탐구 중심형",
+    title: "질문의 숲을 걷는 호기심 항해사",
+    svg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <rect width="120" height="120" fill="#E8F0EB"/>
+      <circle cx="60" cy="112" r="38" fill="#6B8E78"/>
+      <circle cx="60" cy="58" r="22" fill="#FBE8D9"/>
+      <path d="M38 54 C38 30, 82 30, 82 54 Z" fill="#3D3835"/>
+      <circle cx="51" cy="57" r="6.5" stroke="#3D3835" stroke-width="1.8" fill="rgba(255,255,255,0.4)"/>
+      <circle cx="69" cy="57" r="6.5" stroke="#3D3835" stroke-width="1.8" fill="rgba(255,255,255,0.4)"/>
+      <line x1="57.5" y1="57" x2="62.5" y2="57" stroke="#3D3835" stroke-width="1.8"/>
+      <path d="M55 67 Q60 71 65 67" stroke="#8D5B4C" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>`,
+    desc: "당신은 세계의 원리와 새로운 관점을 발견할 때 가장 큰 즐거움을 느끼는 탐구자입니다. 작품을 통해 낯선 지식을 연결하고 스스로의 시야를 넓혀가는 힘이 돋보입니다."
+  },
+  thrill: {
+    badge: "몰입·서스펜스 중심형",
+    title: "심장의 박동을 쫓는 이야기 추적자",
+    svg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <rect width="120" height="120" fill="#F8EBE6"/>
+      <circle cx="60" cy="112" r="38" fill="#C67D63"/>
+      <circle cx="60" cy="58" r="22" fill="#FBE8D9"/>
+      <path d="M37 54 C37 28, 83 28, 83 54 C75 42, 45 42, 37 54 Z" fill="#2C2926"/>
+      <circle cx="51" cy="56" r="2.5" fill="#2C2926"/>
+      <circle cx="69" cy="56" r="2.5" fill="#2C2926"/>
+      <path d="M54 67 L66 65" stroke="#2C2926" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`,
+    desc: "당신은 단숨에 숨을 멎게 하는 서사의 흡입력과 치밀한 전개를 사랑합니다. 복잡하게 얽힌 단서 속에서 진실을 향해 나아가는 몰입의 순간에 가장 빛나는 사람입니다."
+  },
+  warmth: {
+    badge: "일상·온기 중심형",
+    title: "작은 다정함을 모으는 햇살 수집가",
+    svg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <rect width="120" height="120" fill="#FDF3DF"/>
+      <circle cx="60" cy="112" r="38" fill="#D99B52"/>
+      <circle cx="60" cy="58" r="22" fill="#FBE8D9"/>
+      <path d="M38 55 C38 32, 82 32, 82 55 Z" fill="#5C4738"/>
+      <circle cx="51" cy="56" r="2.3" fill="#3D312E"/>
+      <circle cx="69" cy="56" r="2.3" fill="#3D312E"/>
+      <ellipse cx="45" cy="61" rx="3.5" ry="2" fill="#F3A683" opacity="0.7"/>
+      <ellipse cx="75" cy="61" rx="3.5" ry="2" fill="#F3A683" opacity="0.7"/>
+      <path d="M53 65 Q60 72 67 65" stroke="#C67D63" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    </svg>`,
+    desc: "당신은 사람과 사람 사이의 온기와 소소한 일상의 유머에서 살아갈 힘을 얻습니다. 거창한 비극보다 서로를 보듬어주는 다정한 시선에 마음이 머무는 사람입니다."
+  },
+  philosophy: {
+    badge: "철학·사유 중심형",
+    title: "고요한 새벽의 내면 사색가",
+    svg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <rect width="120" height="120" fill="#ECEAE4"/>
+      <circle cx="60" cy="112" r="38" fill="#5A554E"/>
+      <circle cx="60" cy="58" r="22" fill="#FBE8D9"/>
+      <path d="M38 55 C38 30, 82 30, 82 55 C76 46, 44 46, 38 55 Z" fill="#2C2926"/>
+      <path d="M47 56 Q51 54 55 56" stroke="#2C2926" stroke-width="2" fill="none"/>
+      <path d="M65 56 Q69 54 73 56" stroke="#2C2926" stroke-width="2" fill="none"/>
+      <path d="M55 67 Q60 69 65 67" stroke="#6E675F" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>`,
+    desc: "당신은 작품이 끝난 뒤에도 '나는 어떻게 살아갈 것인가'라는 본질적인 질문을 품는 사색가입니다. 인간의 내면과 삶의 의미를 깊이 들여다보는 태도가 인상적입니다."
+  },
+  aesthetic: {
+    badge: "예술·미학 중심형",
+    title: "감각의 결을 빚는 미학 산책자",
+    svg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <rect width="120" height="120" fill="#EAEFF5"/>
+      <circle cx="60" cy="112" r="38" fill="#5C768D"/>
+      <circle cx="60" cy="58" r="22" fill="#FBE8D9"/>
+      <path d="M36 52 C36 28, 84 28, 84 52 Z" fill="#37475A"/>
+      <circle cx="51" cy="57" r="2.3" fill="#2C2926"/>
+      <circle cx="69" cy="57" r="2.3" fill="#2C2926"/>
+      <path d="M55 66 Q60 70 65 66" stroke="#C67D63" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>`,
+    desc: "당신은 색채, 선율, 구도, 문장 리듬처럼 작품이 빚어내는 고유한 분위기와 미학적 완성도에 민감합니다. 세상의 아름다움을 남다른 감각으로 포착하는 눈을 지녔습니다."
+  }
+};
+
+// ==========================================
+// 3. 키워드 가이드 & 매체 데이터 (API 키 불필요 3중 연동)
+// ==========================================
+const GUIDE_KEYWORDS = {
+  step1: [
+    { text: "#잔잔한여운", weights: { lyric: 3, philosophy: 1 } },
+    { text: "#마음이따뜻해지는", weights: { warmth: 3, lyric: 1 } },
+    { text: "#손에땀을쥐는", weights: { thrill: 3, intellect: 1 } },
+    { text: "#지적호기심자극", weights: { intellect: 3, philosophy: 1 } },
+    { text: "#깊은사유와질문", weights: { philosophy: 3, lyric: 1 } },
+    { text: "#감각적인전율", weights: { aesthetic: 3, lyric: 1 } }
+  ],
+  step2: [
+    { text: "#섬세한문장과대사", weights: { lyric: 2, aesthetic: 2 } },
+    { text: "#치밀한복선과구조", weights: { thrill: 2, intellect: 2 } },
+    { text: "#인간관계의온기", weights: { warmth: 3 } },
+    { text: "#압도적인영상미·사운드", weights: { aesthetic: 3 } },
+    { text: "#새로운시선과통찰", weights: { intellect: 2, philosophy: 2 } },
+    { text: "#유쾌한웃음코드", weights: { warmth: 2, thrill: 1 } }
+  ],
+  step3: [
+    { text: "#오래기억될인생작", weights: { lyric: 2, philosophy: 2 } },
+    { text: "#나를돌아보게됨", weights: { philosophy: 3, lyric: 1 } },
+    { text: "#일상의위로가됨", weights: { warmth: 3 } },
+    { text: "#다른작품도찾아보고싶음", weights: { intellect: 2, aesthetic: 1 } },
+    { text: "#누군가에게추천하고싶음", weights: { warmth: 2, thrill: 1 } }
+  ]
+};
+
+const CATEGORY_META = {
+  book: { label: "책", icon: "📖", placeholder: "예: 채식주의자, 한강, 데미안", apiLabel: "연동 DB: Open Library 실시간 + 도서 DB" },
+  music: { label: "음악", icon: "🎵", placeholder: "예: 투어스, 아이유, End of Beginning, 검정치마", apiLabel: "연동 DB: Deezer & iTunes 실시간 음원 검색" },
+  movie: { label: "영화", icon: "🎬", placeholder: "예: 패스트 라이브즈, 헤어질 결심, 인터스텔라", apiLabel: "연동 DB: iTunes Movie 실시간 + 영화 DB" },
+  drama: { label: "드라마", icon: "📺", placeholder: "예: 나의 아저씨, 멜로가 체질, 시그널", apiLabel: "연동 DB: TVmaze 실시간 + 드라마 DB" },
+  variety: { label: "예능", icon: "✨", placeholder: "예: 지구오락실, 유 퀴즈 온 더 블럭, 환승연애", apiLabel: "연동 DB: TVmaze 실시간 + 예능 DB" },
+  youtube: { label: "유튜브", icon: "▶️", placeholder: "예: 딩고 킬링보이스, 침착맨, 에센셜 플레이리스트", apiLabel: "연동 DB: 유튜브 채널·콘텐츠 검색" },
+  podcast: { label: "팟캐스트", icon: "🎙️", placeholder: "예: 비밀보장, 지대넓얕, 김혜리의 필름클럽", apiLabel: "연동 DB: iTunes Podcast 실시간 방송 검색" }
+};
+
+const CURATED_CATALOG = {
+  book: [
+    { title: "물고기는 존재하지 않는다", creator: "룰루 밀러", year: "2021", weights: { intellect: 3, philosophy: 2, lyric: 1 } },
+    { title: "채식주의자", creator: "한강", year: "2007", weights: { philosophy: 3, aesthetic: 2, lyric: 2 } },
+    { title: "소년이 온다", creator: "한강", year: "2014", weights: { lyric: 3, philosophy: 3 } },
+    { title: "작별하지 않는다", creator: "한강", year: "2021", weights: { lyric: 4, philosophy: 2 } },
+    { title: "불편한 편의점", creator: "김호연", year: "2021", weights: { warmth: 4, lyric: 1 } },
+    { title: "데미안", creator: "헤르만 헤세", year: "1919", weights: { philosophy: 4, lyric: 2 } },
+    { title: "모순", creator: "양귀자", year: "1998", weights: { lyric: 3, philosophy: 2, warmth: 1 } },
+    { title: "눈먼 자들의 도시", creator: "주제 사라마구", year: "1995", weights: { philosophy: 4, thrill: 2 } }
+  ],
+  music: [
+    { title: "End of Beginning", creator: "Djo", year: "2022", weights: { lyric: 3, aesthetic: 3 } },
+    { title: "첫 만남은 계획대로 되지 않아", creator: "TWS (투어스)", year: "2024", weights: { warmth: 4, lyric: 2 } },
+    { title: "Oh Mymy : 7s", creator: "TWS (투어스)", year: "2024", weights: { thrill: 2, aesthetic: 3 } },
+    { title: "EVERYTHING", creator: "검정치마", year: "2016", weights: { lyric: 4, aesthetic: 2 } },
+    { title: "밤편지", creator: "아이유 (IU)", year: "2017", weights: { lyric: 4, warmth: 2 } },
+    { title: "한 페이지가 될 수 있게", creator: "DAY6", year: "2019", weights: { warmth: 3, lyric: 2 } },
+    { title: "그날이 오면", creator: "투모로우바이투게더 (TXT)", year: "2023", weights: { lyric: 3, warmth: 2 } }
+  ],
+  movie: [
+    { title: "패스트 라이브즈 (Past Lives)", creator: "셀린 송 감독", year: "2023", weights: { lyric: 4, philosophy: 2, aesthetic: 2 } },
+    { title: "헤어질 결심", creator: "박찬욱 감독", year: "2022", weights: { aesthetic: 4, thrill: 2, lyric: 2 } },
+    { title: "리틀 포레스트", creator: "임순례 감독", year: "2018", weights: { warmth: 4, lyric: 2 } },
+    { title: "인셉션 (Inception)", creator: "크리스토퍼 놀란 감독", year: "2010", weights: { thrill: 3, intellect: 3, aesthetic: 2 } }
+  ],
+  drama: [
+    { title: "나의 아저씨", creator: "tvN · 박해영 극본", year: "2018", weights: { warmth: 3, philosophy: 3, lyric: 2 } },
+    { title: "멜로가 체질", creator: "JTBC · 이병헌 연출", year: "2019", weights: { warmth: 3, lyric: 3 } },
+    { title: "시그널", creator: "tvN · 김은희 극본", year: "2016", weights: { thrill: 4, intellect: 2 } },
+    { title: "스물다섯 스물하나", creator: "tvN · 권도은 극본", year: "2022", weights: { lyric: 3, warmth: 3 } }
+  ],
+  variety: [
+    { title: "뿅뿅 지구오락실", creator: "tvN · 나영석 PD", year: "2022", weights: { warmth: 4, thrill: 1 } },
+    { title: "유 퀴즈 온 더 블럭", creator: "tvN", year: "2018", weights: { warmth: 3, intellect: 2, philosophy: 1 } },
+    { title: "데블스 플랜", creator: "Netflix · 정종연 PD", year: "2023", weights: { intellect: 4, thrill: 3 } }
+  ],
+  youtube: [
+    { title: "딩고 뮤직 - 킬링 보이스", creator: "dingo music", year: "YouTube", weights: { aesthetic: 3, lyric: 2 } },
+    { title: "새벽 감성 재즈 & 로파이 플레이리스트", creator: "essential;", year: "YouTube", weights: { aesthetic: 3, lyric: 3 } },
+    { title: "침착맨 삼국지 완전판", creator: "침착맨", year: "YouTube", weights: { warmth: 3, intellect: 2 } }
+  ],
+  podcast: [
+    { title: "송은이 김숙의 비밀보장", creator: "비보티비", year: "Podcast", weights: { warmth: 4 } },
+    { title: "지적 대화를 위한 넓고 얕은 지식", creator: "채사장", year: "Podcast", weights: { intellect: 4, philosophy: 2 } },
+    { title: "김혜리의 필름클럽", creator: "SBS 팟캐스트", year: "Podcast", weights: { aesthetic: 3, lyric: 2, intellect: 2 } }
+  ]
+};
+
+const RECOMMENDATION_POOL = [
+  { title: "여름은 오래 그곳에 남아", cat: "책", axis: "lyric", reason: "시간이 흘러도 바래지 않는 기억과 건축의 아름다움을 조용히 따라가는 소설입니다." },
+  { title: "이처럼 사소한 것들", cat: "책", axis: "philosophy", reason: "평범한 일상 속에서 양심과 선택의 무게를 묻는 짧지만 강렬한 이야기입니다." },
+  { title: "비포 선라이즈 (Before Sunrise)", cat: "영화", axis: "lyric", reason: "밤새 이어지는 두 사람의 대화가 당신이 좋아하는 서정적 호흡과 닮아 있습니다." },
+  { title: "월터의 상상은 현실이 된다", cat: "영화", axis: "warmth", reason: "일상의 껍질을 깨고 나아가는 따뜻한 용기와 광활한 풍경이 위로를 건넵니다." },
+  { title: "컨택트 (Arrival)", cat: "영화", axis: "intellect", reason: "언어와 시간의 개념을 뒤집는 지적 경이로움과 깊은 감동이 어우러진 작품입니다." },
+  { title: "비밀의 숲", cat: "드라마", axis: "thrill", reason: "군더더기 없는 서스펜스와 차가운 이성 뒤에 숨은 정의감을 치밀하게 그려냅니다." },
+  { title: "그랜드 부다페스트 호텔", cat: "영화", axis: "aesthetic", reason: "완벽한 대칭 구도와 파스텔 색감이 한 폭의 동화책처럼 펼쳐지는 미학적 걸작입니다." },
+  { title: "Nights", cat: "음악", axis: "aesthetic", reason: "곡 중반부 분위기가 극적으로 전환되며 밤공기의 감각을 일깨우는 트랙입니다." }
+];
+
+// ==========================================
+// 4. 검색 로직 (CORS 우회 Deezer JSONP + iTunes + OpenLibrary + TVmaze)
+// ==========================================
+let currentCategory = "book";
+let currentSearchResults = [];
+let selectedWork = null;
+let reviewMode = "guide";
+let selectedGuideKeywords = new Set();
+let radarChartInstance = null;
+
+function fetchDeezerJsonp(query) {
+  return new Promise((resolve) => {
+    const cbName = "dz_cb_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+    const script = document.createElement("script");
+    const timer = setTimeout(() => {
+      delete window[cbName];
+      script.remove();
+      resolve([]);
+    }, 4500);
+
+    window[cbName] = (res) => {
+      clearTimeout(timer);
+      delete window[cbName];
+      script.remove();
+      if (res && Array.isArray(res.data)) {
+        resolve(res.data.slice(0, 8).map(track => ({
+          title: track.title,
+          creator: track.artist ? track.artist.name : "아티스트",
+          year: track.album ? track.album.title : "음원",
+          thumb: track.album ? (track.album.cover_medium || track.album.cover) : "",
+          weights: { lyric: 2, aesthetic: 2 }
+        })));
+      } else {
+        resolve([]);
+      }
+    };
+
+    script.src = `https://api.deezer.com/search?q=${encodeURIComponent(query)}&output=jsonp&callback=${cbName}`;
+    script.onerror = () => {
+      clearTimeout(timer);
+      delete window[cbName];
+      script.remove();
+      resolve([]);
+    };
+    document.body.appendChild(script);
+  });
+}
+
+function selectCategory(cat) {
+  currentCategory = cat;
+  document.querySelectorAll(".media-chip").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.cat === cat);
+  });
+  const meta = CATEGORY_META[cat];
+  document.getElementById("search-input").placeholder = meta.placeholder;
+  document.getElementById("api-source-label").textContent = meta.apiLabel;
+  document.getElementById("search-input").value = "";
+  document.getElementById("search-status").textContent = "검색어를 입력해 주세요";
+  document.getElementById("search-results").innerHTML = "";
+  currentSearchResults = [];
+}
+
+async function searchMedia() {
+  const query = document.getElementById("search-input").value.trim();
+  if (!query) {
+    document.getElementById("search-status").textContent = "검색어를 먼저 입력해 주세요";
+    return;
+  }
+
+  const statusEl = document.getElementById("search-status");
+  statusEl.textContent = "실시간 검색 중...";
+
+  let results = [];
+  const lowerQ = query.toLowerCase();
+
+  // 1) 내장 큐레이션 매칭
+  const localMatches = (CURATED_CATALOG[currentCategory] || []).filter(
+    item => item.title.toLowerCase().includes(lowerQ) || item.creator.toLowerCase().includes(lowerQ)
+  ).map(item => ({
+    title: item.title,
+    creator: item.creator,
+    year: item.year,
+    thumb: "",
+    weights: item.weights
+  }));
+  results.push(...localMatches);
+
+  // 2) 외부 실시간 Open API 호출 (API 키 불필요)
+  try {
+    if (currentCategory === "music") {
+      // Deezer JSONP (CORS 무관 100% 동작) + iTunes 병렬 호출
+      const [dzResults, itunesRes] = await Promise.all([
+        fetchDeezerJsonp(query),
+        fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=6`)
+          .then(r => r.json())
+          .catch(() => ({ results: [] }))
+      ]);
+      results.push(...dzResults);
+      if (itunesRes && Array.isArray(itunesRes.results)) {
+        itunesRes.results.forEach(track => {
+          results.push({
+            title: track.trackName || track.collectionName,
+            creator: track.artistName,
+            year: track.releaseDate ? track.releaseDate.slice(0, 4) : "",
+            thumb: track.artworkUrl100 || "",
+            weights: { lyric: 2, aesthetic: 2 }
+          });
+        });
+      }
+    } else if (currentCategory === "book") {
+      const res = await fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=6`);
+      const data = await res.json();
+      if (data.docs) {
+        data.docs.forEach(doc => {
+          const cover = doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : "";
+          results.push({
+            title: doc.title,
+            creator: (doc.author_name && doc.author_name[0]) || "작가 미상",
+            year: doc.first_publish_year || "",
+            thumb: cover,
+            weights: { intellect: 2, lyric: 2 }
+          });
+        });
+      }
+    } else if (currentCategory === "movie") {
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=movie&limit=6`);
+      const data = await res.json();
+      if (data.results) {
+        data.results.forEach(mv => {
+          results.push({
+            title: mv.trackName,
+            creator: mv.artistName || "영화",
+            year: mv.releaseDate ? mv.releaseDate.slice(0, 4) : "",
+            thumb: mv.artworkUrl100 || "",
+            weights: { aesthetic: 2, thrill: 2 }
+          });
+        });
+      }
+    } else if (currentCategory === "drama" || currentCategory === "variety") {
+      const res = await fetch(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        data.slice(0, 6).forEach(entry => {
+          const show = entry.show;
+          results.push({
+            title: show.name,
+            creator: (show.network && show.network.name) || show.type || "TV 프로그램",
+            year: show.premiered ? show.premiered.slice(0, 4) : "",
+            thumb: show.image ? show.image.medium : "",
+            weights: currentCategory === "drama" ? { lyric: 2, warmth: 2 } : { warmth: 3 }
+          });
+        });
+      }
+    } else if (currentCategory === "podcast") {
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=podcast&limit=6`);
+      const data = await res.json();
+      if (data.results) {
+        data.results.forEach(pod => {
+          results.push({
+            title: pod.collectionName,
+            creator: pod.artistName,
+            year: "팟캐스트",
+            thumb: pod.artworkUrl100 || "",
+            weights: { intellect: 2, warmth: 2 }
+          });
+        });
+      }
+    }
+  } catch (err) {
+    console.warn("API fallback:", err);
+  }
+
+  // 중복 제거
+  const seen = new Set();
+  currentSearchResults = results.filter(item => {
+    const k = `${item.title}-${item.creator}`.toLowerCase();
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+
+  statusEl.textContent = `검색 결과 ${currentSearchResults.length}건`;
+  renderSearchResults(currentSearchResults, query);
+}
+
+function renderSearchResults(list, rawQuery) {
+  const container = document.getElementById("search-results");
+  const meta = CATEGORY_META[currentCategory];
+  const isSquare = ["music", "podcast", "youtube"].includes(currentCategory);
+
+  let html = list.map((item, idx) => `
+    <div class="result-item" onclick="chooseWork(${idx})">
+      <div class="result-thumb ${isSquare ? 'square' : ''}">
+        ${item.thumb ? `<img src="${item.thumb}" alt="" style="width:100%; height:100%; object-fit:cover;">` : meta.icon}
+      </div>
+      <div class="result-info">
+        <div class="result-title">${escapeHtml(item.title)}</div>
+        <div class="result-meta">${escapeHtml(item.creator)} ${item.year ? `· ${escapeHtml(String(item.year))}` : ""}</div>
+      </div>
+      <span style="font-size:0.78rem; color:var(--accent-sage); font-weight:600;">선택 ›</span>
+    </div>
+  `).join("");
+
+  if (rawQuery) {
+    html += `
+      <div class="result-item" style="border-style:dashed;" onclick="chooseCustomWork()">
+        <div class="result-thumb ${isSquare ? 'square' : ''}">✍️</div>
+        <div class="result-info">
+          <div class="result-title">“${escapeHtml(rawQuery)}” 직접 등록하기</div>
+          <div class="result-meta">${meta.label} 카테고리에 새 작품으로 추가</div>
+        </div>
+        <span style="font-size:0.78rem; color:var(--accent-terracotta); font-weight:600;">등록 ›</span>
+      </div>
+    `;
+  }
+
+  container.innerHTML = html;
+}
+
+function chooseWork(idx) {
+  const item = currentSearchResults[idx];
+  if (!item) return;
+  selectedWork = {
+    category: currentCategory,
+    title: item.title,
+    creator: item.creator,
+    thumb: item.thumb,
+    baseWeights: item.weights || { lyric: 2, warmth: 2 }
+  };
+  openReviewEditor();
+}
+
+function chooseCustomWork() {
+  const q = document.getElementById("search-input").value.trim();
+  if (!q) return;
+  selectedWork = {
+    category: currentCategory,
+    title: q,
+    creator: `${CATEGORY_META[currentCategory].label} 기록`,
+    thumb: "",
+    baseWeights: { lyric: 2, philosophy: 2 }
+  };
+  openReviewEditor();
+}
+
+function openReviewEditor() {
+  const meta = CATEGORY_META[selectedWork.category];
+  const banner = document.getElementById("selected-work-banner");
+  banner.innerHTML = `
+    <div class="result-thumb square" style="background:#FFF;">
+      ${selectedWork.thumb ? `<img src="${selectedWork.thumb}" style="width:100%; height:100%; object-fit:cover;">` : meta.icon}
+    </div>
+    <div class="result-info">
+      <div style="font-size:0.72rem; color:var(--accent-terracotta); font-weight:600;">${meta.label}</div>
+      <div class="result-title">${escapeHtml(selectedWork.title)}</div>
+      <div class="result-meta">${escapeHtml(selectedWork.creator)}</div>
+    </div>
+    <button type="button" class="btn-text-small" onclick="resetSelectedWork()">변경</button>
+  `;
+
+  selectedGuideKeywords.clear();
+  document.querySelectorAll(".kw-chip").forEach(el => el.classList.remove("selected"));
+  document.getElementById("custom-review-text").value = "";
+
+  const card = document.getElementById("review-card");
+  card.classList.remove("hidden");
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function resetSelectedWork() {
+  selectedWork = null;
+  document.getElementById("review-card").classList.add("hidden");
+}
+
+// ==========================================
+// 5. 감상 저장 & Firebase 동기화
+// ==========================================
+function renderGuideKeywords() {
+  ["step1", "step2", "step3"].forEach((stepKey, idx) => {
+    const container = document.getElementById(`kw-step-${idx + 1}`);
+    container.innerHTML = GUIDE_KEYWORDS[stepKey].map(kw => `
+      <button type="button" class="kw-chip" data-kw="${kw.text}" onclick="toggleGuideKw(this, '${kw.text}')">${kw.text}</button>
+    `).join("");
+  });
+}
+
+function toggleGuideKw(el, kwText) {
+  if (selectedGuideKeywords.has(kwText)) {
+    selectedGuideKeywords.delete(kwText);
+    el.classList.remove("selected");
+  } else {
+    selectedGuideKeywords.add(kwText);
+    el.classList.add("selected");
+  }
+}
+
+function switchReviewMode(mode) {
+  reviewMode = mode;
+  document.getElementById("tab-guide").classList.toggle("active", mode === "guide");
+  document.getElementById("tab-text").classList.toggle("active", mode === "text");
+  document.getElementById("mode-guide-wrap").classList.toggle("hidden", mode !== "guide");
+  document.getElementById("mode-text-wrap").classList.toggle("hidden", mode !== "text");
+}
+
+function inferWeightsFromText(text) {
+  const w = { lyric: 1, intellect: 1, thrill: 1, warmth: 1, philosophy: 1, aesthetic: 1 };
+  if (/여운|감성|눈물|슬픔|시적|아름다운/.test(text)) w.lyric += 3;
+  if (/지식|과학|역사|생각|관점|흥미|배움/.test(text)) w.intellect += 3;
+  if (/반전|긴장|몰입|추리|스릴|소름/.test(text)) w.thrill += 3;
+  if (/따뜻|위로|웃음|행복|일상|가족|친구/.test(text)) w.warmth += 3;
+  if (/삶|의미|철학|인간|고독|질문|존재/.test(text)) w.philosophy += 3;
+  if (/색감|음악|연출|분위기|미학|감각|선율/.test(text)) w.aesthetic += 3;
+  return w;
+}
+
+async function saveRecord() {
+  if (!currentUser) {
+    document.getElementById("auth-modal").classList.remove("hidden");
+    return;
+  }
+  if (!selectedWork) {
+    alert("먼저 기록할 작품을 선택해 주세요.");
+    return;
+  }
+
+  const dateVal = document.getElementById("record-date").value || new Date().toISOString().slice(0, 10);
+  const combinedWeights = { ...(selectedWork.baseWeights || {}) };
+  let keywords = [];
+  let reviewText = "";
+
+  if (reviewMode === "guide") {
+    if (selectedGuideKeywords.size === 0) {
+      alert("가이드 키워드를 최소 1개 이상 선택해 주세요!");
+      return;
+    }
+    keywords = Array.from(selectedGuideKeywords);
+    const allKws = [...GUIDE_KEYWORDS.step1, ...GUIDE_KEYWORDS.step2, ...GUIDE_KEYWORDS.step3];
+    keywords.forEach(kText => {
+      const found = allKws.find(item => item.text === kText);
+      if (found) {
+        Object.entries(found.weights).forEach(([axis, val]) => {
+          combinedWeights[axis] = (combinedWeights[axis] || 0) + val;
+        });
+      }
+    });
+    reviewText = `${keywords.map(k => k.replace("#", "")).join(", ")}의 결이 깊이 남았던 작품.`;
+  } else {
+    const txt = document.getElementById("custom-review-text").value.trim();
+    if (!txt) {
+      alert("한줄평을 입력해 주세요!");
+      return;
+    }
+    reviewText = txt;
+    const textWeights = inferWeightsFromText(txt);
+    Object.entries(textWeights).forEach(([axis, val]) => {
+      combinedWeights[axis] = (combinedWeights[axis] || 0) + val;
+    });
+    keywords = ["#직접기록한감상"];
+  }
+
+  const newEntry = {
+    id: Date.now(),
+    category: selectedWork.category,
+    title: selectedWork.title,
+    creator: selectedWork.creator,
+    date: dateVal,
+    review: reviewText,
+    keywords,
+    weights: combinedWeights
+  };
+
+  currentUser.records.unshift(newEntry);
+
+  // 누적 벡터 재계산
+  const newTotals = getEmptyTotals();
+  currentUser.records.forEach(rec => {
+    Object.entries(rec.weights || {}).forEach(([axis, val]) => {
+      if (newTotals[axis] !== undefined) newTotals[axis] += val;
+    });
+  });
+  currentUser.totals = newTotals;
+
+  // DB 또는 로컬 저장
+  if (firebaseDb) {
+    await firebaseDb.ref(`find_me_users/${currentUser.nickname}`).update({
+      records: currentUser.records,
+      totals: currentUser.totals
+    });
+  } else {
+    const localUsers = JSON.parse(localStorage.getItem("find_me_local_users") || "{}");
+    localUsers[currentUser.nickname] = currentUser;
+    localStorage.setItem("find_me_local_users", JSON.stringify(localUsers));
+  }
+
+  resetSelectedWork();
+  switchTab("map");
+}
+
+// ==========================================
+// 6. 코사인 유사도 계산 & '나'의 지도 / 서재 렌더링
+// ==========================================
+function computeMostSimilarUser(myTotals) {
+  const myVec = AXES.map(a => myTotals[a.key] || 0);
+  const myNorm = Math.sqrt(myVec.reduce((sum, v) => sum + v * v, 0));
+  if (myNorm === 0) return null;
+
+  let bestMatch = null;
+  let bestSim = -1;
+
+  Object.values(allUsersMap).forEach(other => {
+    if (!other || other.nickname === currentUser.nickname) return;
+    if (!Array.isArray(other.records) || other.records.length === 0) return;
+
+    const otherTotals = other.totals || getEmptyTotals();
+    const otherVec = AXES.map(a => otherTotals[a.key] || 0);
+    const otherNorm = Math.sqrt(otherVec.reduce((sum, v) => sum + v * v, 0));
+    if (otherNorm === 0) return;
+
+    const dot = myVec.reduce((sum, v, idx) => sum + v * otherVec[idx], 0);
+    const similarity = Math.round((dot / (myNorm * otherNorm)) * 100);
+
+    if (similarity > bestSim) {
+      bestSim = similarity;
+      // 내가 아직 보지 않은 작품 찾기
+      const myTitles = new Set(currentUser.records.map(r => r.title));
+      const candidateWork = other.records.find(r => !myTitles.has(r.title)) || other.records[0];
+      bestMatch = {
+        displayName: other.displayName || other.nickname,
+        similarity,
+        work: candidateWork
+      };
+    }
+  });
+
+  return bestMatch;
+}
+
+function updateMapAndArchive() {
+  const records = currentUser ? currentUser.records : [];
+  const hasRecords = records.length > 0;
+
+  // 빈 상태 vs 콘텐츠 화면 토글 (초기 사용자는 완전히 비어 있음)
+  document.getElementById("map-empty-state").classList.toggle("hidden", hasRecords);
+  document.getElementById("map-content-wrap").classList.toggle("hidden", !hasRecords);
+  document.getElementById("archive-empty-state").classList.toggle("hidden", hasRecords);
+  document.getElementById("archive-content-wrap").classList.toggle("hidden", !hasRecords);
+
+  if (!hasRecords) return;
+
+  // 1) 6개 영역 점수 합산
+  const totals = getEmptyTotals();
+  records.forEach(rec => {
+    Object.entries(rec.weights || {}).forEach(([axis, val]) => {
+      if (totals[axis] !== undefined) totals[axis] += val;
+    });
+  });
+
+  const maxVal = Math.max(8, ...Object.values(totals));
+  const scores = AXES.map(a => Math.min(100, Math.round((totals[a.key] / maxVal) * 85) + 15));
+
+  let topAxis = AXES[0];
+  let topScore = -1;
+  AXES.forEach(a => {
+    if (totals[a.key] > topScore) {
+      topScore = totals[a.key];
+      topAxis = a;
+    }
+  });
+
+  // 2) 페르소나 & 감성 리포트
+  const persona = PERSONAS[topAxis.key] || PERSONAS.lyric;
+  document.getElementById("persona-avatar").innerHTML = persona.svg;
+  document.getElementById("persona-badge").textContent = persona.badge;
+  document.getElementById("persona-title").textContent = persona.title;
+
+  const w1 = records[0];
+  let dynamicStory = persona.desc;
+  if (w1) {
+    dynamicStory += `<br><br>특히 최근 기록한 <strong>‘${escapeHtml(w1.title)}’</strong>에서는 ${escapeHtml(w1.review)} 당신의 시선은 스쳐 지나가는 장면 속에서도 고유한 의미를 길어 올리고 있어요.`;
+  }
+  document.getElementById("persona-essay").innerHTML = dynamicStory;
+
+  // 3) 육각형 차트
+  const ctx = document.getElementById("radar-chart").getContext("2d");
+  if (radarChartInstance) radarChartInstance.destroy();
+  radarChartInstance = new Chart(ctx, {
+    type: "radar",
+    data: {
+      labels: AXES.map(a => a.label),
+      datasets: [{
+        label: "나의 내면 지도",
+        data: scores,
+        backgroundColor: "rgba(107, 142, 120, 0.22)",
+        borderColor: "#6B8E78",
+        borderWidth: 2,
+        pointBackgroundColor: "#C67D63",
+        pointBorderColor: "#FFF",
+        pointRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        r: {
+          min: 0,
+          max: 100,
+          ticks: { display: false, stepSize: 25 },
+          grid: { color: "#E6DFD5" },
+          angleLines: { color: "#E6DFD5" },
+          pointLabels: {
+            font: { family: "'Gowun Batang', serif", size: 12, weight: "bold" },
+            color: "#2C2926"
+          }
+        }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // 4) 작품 추천 (핵심 결 / 실제 DB 유저 유사도 매칭 / 숨은 취향)
+  let lowestAxis = AXES[0];
+  let lowScore = 9999;
+  AXES.forEach(a => {
+    if (totals[a.key] < lowScore) {
+      lowScore = totals[a.key];
+      lowestAxis = a;
+    }
+  });
+
+  const directRec = RECOMMENDATION_POOL.find(r => r.axis === topAxis.key) || RECOMMENDATION_POOL[0];
+  const hiddenRec = RECOMMENDATION_POOL.find(r => r.axis === lowestAxis.key) || RECOMMENDATION_POOL[4];
+  const similarUser = computeMostSimilarUser(totals);
+
+  let neighborHtml = "";
+  if (similarUser && similarUser.work) {
+    const wMeta = CATEGORY_META[similarUser.work.category] || CATEGORY_META.book;
+    neighborHtml = `
+      <div class="rec-group-title">🤝 취향 유사도 ${similarUser.similarity}% 이웃(${escapeHtml(similarUser.displayName)}님)이 기록한 작품</div>
+      <div class="rec-card">
+        <div class="rec-card-head">
+          <span class="rec-card-title">${escapeHtml(similarUser.work.title)}</span>
+          <span class="rec-cat-pill">${wMeta.label}</span>
+        </div>
+        <div class="rec-reason">“${escapeHtml(similarUser.work.review)}” — 나와 비슷한 내면 지도를 가진 유저의 선택입니다.</div>
+      </div>
+    `;
+  } else {
+    neighborHtml = `
+      <div class="rec-group-title">🤝 다른 유저와의 취향 유사도 매칭</div>
+      <div class="rec-card">
+        <div class="rec-reason">새 Firebase DB에 다른 친구들이 가입해 작품을 기록하면, 나의 육각형 지도와 유사도가 가장 높은 유저의 작품을 자동으로 추천해 드립니다.</div>
+      </div>
+    `;
+  }
+
+  document.getElementById("recommendations-list").innerHTML = `
+    <div class="rec-group-title">🌿 당신의 핵심 결(${topAxis.label})과 닮은 작품</div>
+    <div class="rec-card">
+      <div class="rec-card-head">
+        <span class="rec-card-title">${directRec.title}</span>
+        <span class="rec-cat-pill">${directRec.cat}</span>
+      </div>
+      <div class="rec-reason">${directRec.reason}</div>
+    </div>
+    ${neighborHtml}
+    <div class="rec-group-title">✨ 새로운 지평을 열어줄 숨은 취향 (${lowestAxis.label})</div>
+    <div class="rec-card">
+      <div class="rec-card-head">
+        <span class="rec-card-title">${hiddenRec.title}</span>
+        <span class="rec-cat-pill">${hiddenRec.cat}</span>
+      </div>
+      <div class="rec-reason">${hiddenRec.reason}</div>
+    </div>
+  `;
+
+  // 5) 서재 타임라인
+  const sorted = [...records].sort((a, b) => b.date.localeCompare(a.date));
+  document.getElementById("archive-count").textContent = `총 ${sorted.length}편`;
+  document.getElementById("timeline-list").innerHTML = sorted.map(rec => {
+    const meta = CATEGORY_META[rec.category] || CATEGORY_META.book;
+    return `
+      <div class="timeline-item">
+        <div class="tl-date">${rec.date}<br><span style="color:var(--accent-sage);">${meta.icon} ${meta.label}</span></div>
+        <div class="tl-body">
+          <div class="tl-title">${escapeHtml(rec.title)} <span style="font-weight:400; font-size:0.78rem; color:var(--ink-muted);">· ${escapeHtml(rec.creator)}</span></div>
+          <div class="tl-review">“${escapeHtml(rec.review)}”</div>
+          <div class="tl-tags">
+            ${(rec.keywords || []).map(k => `<span class="tl-tag">${escapeHtml(k)}</span>`).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function switchTab(tabName) {
+  ["record", "map", "archive"].forEach(name => {
+    document.getElementById(`view-${name}`).classList.toggle("hidden", name !== tabName);
+    document.getElementById(`nav-${name}`).classList.toggle("active", name === tabName);
+  });
+  if (tabName === "map" || tabName === "archive") {
+    updateMapAndArchive();
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
+// ==========================================
+// 7. 앱 초기화 및 기존 세션 복원
+// ==========================================
+async function initApp() {
+  document.getElementById("record-date").value = new Date().toISOString().slice(0, 10);
+  renderGuideKeywords();
+  initFirebase();
+
+  const savedSession = localStorage.getItem("find_me_session");
+  if (savedSession) {
+    try {
+      const parsed = JSON.parse(savedSession);
+      if (firebaseDb) {
+        const snap = await firebaseDb.ref(`find_me_users/${parsed.nickname}`).once("value");
+        const dbUser = snap.val();
+        if (dbUser && dbUser.passHash === parsed.passHash) {
+          completeLogin(dbUser);
+          return;
+        }
+      } else {
+        const localUsers = JSON.parse(localStorage.getItem("find_me_local_users") || "{}");
+        const lUser = localUsers[parsed.nickname];
+        if (lUser && lUser.passHash === parsed.passHash) {
+          completeLogin(lUser);
+          return;
+        }
+      }
+    } catch (e) {
+      console.warn("Session restore failed:", e);
+    }
+  }
+}
+
+initApp();
+</script>
+</body>
+</html>
